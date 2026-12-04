@@ -1,17 +1,107 @@
+import { getPreview } from "../../src/apps/wiki-links/preview";
+import { isGrokActionControl } from "../../src/platform/runtime/grok-action-control";
+import { homeLinkHasVisibleNavigationLabels } from "../../src/apps/root-visuals/home-logo-layout";
 import { markTweetHeaderScaffold, tweetHeaderScaffoldPresent } from "../../src/platform/runtime/tweet-header-scaffold";
 import { markDisplayNameText } from '../../src/platform/visuals/display-name';
 import { installChatJumpControl, syncChatJumpControl } from '../../src/apps/reminet-chat/jump-control';
 import { normalizeVisualTheme } from '../../src/platform/visuals/reskin-profile';
 import css from '../../src/platform/visuals/reskin.css';
+import composerCss from '../../src/platform/runtime/composer-action.css';
+import { setComposerActionIcon, syncComposerActionColor } from '../../src/platform/runtime/composer-action-visual';
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
+(async () => {
 try {
+  const originalFetch = window.fetch;
+  const originalChrome = (globalThis as any).chrome;
+  const previewCache: Record<string, unknown> = {};
+  (globalThis as any).chrome = { storage: { local: { get: async () => ({}), set: async (value: object) => Object.assign(previewCache, value) } } };
+  window.fetch = async (input) => new Response(JSON.stringify(String(input).includes('action=parse')
+    ? { parse: { text: { '*': '<table class="infobox"><tr><td>Metadata<img src="/images/example.png"></td></tr></table><p>An informative lead paragraph.</p><script>untrusted()</script>' } } }
+    : { query: { pages: { 1: { title: 'Example', fullurl: 'https://wiki.remilia.org/Example' } } } }));
+  try {
+    const preview = await getPreview('Example', 'https://wiki.remilia.org/Example');
+    check(preview.extract === 'An informative lead paragraph.', 'Parse fallback did not extract article information');
+    check(preview.thumbnail === 'https://wiki.remilia.org/images/example.png', 'Parse fallback lost article image');
+    check(Object.keys(previewCache).length === 1, 'Useful parsed preview not cached');
+  } finally { window.fetch = originalFetch; (globalThis as any).chrome = originalChrome; }
+  const grokPost = document.createElement('article');
+  grokPost.innerHTML = '<div data-testid="User-Name"><a href="/grok">Grok</a></div><div data-testid="tweetText">Tell Grok an idea</div><button data-testid="caret" aria-label="More"></button>';
+  check(!Array.from(grokPost.querySelectorAll<HTMLElement>('*')).some(isGrokActionControl), 'Grok author or body mistaken for action');
+  const grokAction = document.createElement('button');
+  grokAction.setAttribute('aria-label', 'Grok actions');
+  grokPost.append(grokAction);
+  check(Array.from(grokPost.querySelectorAll<HTMLElement>('*')).find(isGrokActionControl) === grokAction, 'Real Grok action was not matched');
+  const logoHeader = document.createElement('header');
+  logoHeader.setAttribute('role', 'banner');
+  logoHeader.innerHTML = '<h1><a href="/home" data-logo></a></h1><nav><a href="/home"><svg width="24" height="24"><title>Home</title></svg><div style="font:20px system-ui">Home</div></a></nav>';
+  document.body.append(logoHeader);
+  const homeLogo = logoHeader.querySelector<HTMLAnchorElement>('[data-logo]')!;
+  const label = logoHeader.querySelector<HTMLElement>('nav a div')!;
+  check(homeLinkHasVisibleNavigationLabels(homeLogo), 'Expanded navigation with DIV labels keeps square logo');
+  label.textContent = 'Notifications · 7';
+  check(homeLinkHasVisibleNavigationLabels(homeLogo), 'Decorated navigation labels keep square logo');
+  label.textContent = 'Notificaciones';
+  check(homeLinkHasVisibleNavigationLabels(homeLogo), 'Localized navigation keeps square logo');
+  label.hidden = true;
+  check(!homeLinkHasVisibleNavigationLabels(homeLogo), 'Icon-only navigation incorrectly expands logo');
+  label.hidden = false;
+  label.parentElement!.style.display = 'none';
+  check(!homeLinkHasVisibleNavigationLabels(homeLogo), 'Hidden navigation ancestor incorrectly expands logo');
+  label.parentElement!.style.display = '';
+  label.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden';
+  check(!homeLinkHasVisibleNavigationLabels(homeLogo), 'Screen-reader-only label incorrectly expands logo');
+  label.style.cssText = 'font:20px system-ui';
+  check(homeLinkHasVisibleNavigationLabels(homeLogo), 'Restored navigation does not expand logo');
+  const sidebarWrapper = document.createElement('div');
+  sidebarWrapper.style.cssText = 'height:0;overflow:visible';
+  logoHeader.append(sidebarWrapper);
+  sidebarWrapper.append(label.closest('nav')!);
+  check(homeLinkHasVisibleNavigationLabels(homeLogo), 'Visible sidebar inside zero-height wrapper keeps square logo');
+  sidebarWrapper.style.overflow = 'hidden';
+  check(!homeLinkHasVisibleNavigationLabels(homeLogo), 'Clipped zero-height sidebar incorrectly expands logo');
+  sidebarWrapper.style.cssText = 'display:contents';
+  check(homeLinkHasVisibleNavigationLabels(homeLogo), 'Boxless visible sidebar keeps square logo');
+  logoHeader.remove();
   const style = document.createElement('style');
   style.textContent = css;
   document.head.append(style);
+  const composerStyle = document.createElement('style');
+  composerStyle.textContent = composerCss;
+  document.head.append(composerStyle);
+  const toolbar = document.createElement('div');
+  toolbar.innerHTML = '<button disabled style="color:rgb(113,118,123);opacity:.4"><svg></svg></button><div data-native-wrapper><button data-native style="color:rgb(113,118,123)"><svg></svg></button></div><span class="milxdy-composer-actions"><button class="milxdy-composer-action" data-factory></button><button class="milxdy-composer-action" data-drafts style="color:rgb(0,0,0)"><svg class="milxdy-composer-drafts-icon"></svg></button></span>';
+  document.body.append(toolbar);
+  const factory = toolbar.querySelector<HTMLButtonElement>('[data-factory]')!;
+  const native = toolbar.querySelector<HTMLButtonElement>('[data-native]')!;
+  const nativeWrapper = toolbar.querySelector<HTMLElement>('[data-native-wrapper]')!;
+  const customWrapper = toolbar.querySelector<HTMLElement>('.milxdy-composer-actions')!;
+  const drafts = toolbar.querySelector<SVGElement>('[data-drafts] svg')!;
+  const asset = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="none" stroke="#8198aa" d="M4 4h16v16H4Z"/></svg>');
+  const originalTheme = document.documentElement.getAttribute('data-milxdy-x-theme');
+  let composerThemesChecked = 0;
+  for (const [theme, color] of [['light', 'rgb(83, 100, 113)'], ['dark', 'rgb(113, 118, 123)'], ['dim', 'rgb(139, 152, 165)']]) {
+    document.documentElement.dataset.milxdyXTheme = theme;
+    native.style.color = color;
+    nativeWrapper.style.filter = theme === 'dark' ? 'brightness(2.5)' : 'none';
+    toolbar.style.filter = 'brightness(1.1)';
+    syncComposerActionColor(toolbar);
+    setComposerActionIcon(factory, asset);
+    const icon = factory.firstElementChild!;
+    check(getComputedStyle(icon).backgroundColor === getComputedStyle(native.querySelector('svg')!).color, `${theme}: Factory brightness differs`);
+    check(getComputedStyle(drafts).stroke === getComputedStyle(native.querySelector('svg')!).color, `${theme}: Drafts brightness differs`);
+    check(getComputedStyle(customWrapper).filter === getComputedStyle(nativeWrapper).filter, `${theme}: Custom icons miss native wrapper filter or duplicate shared filter`);
+    check(getComputedStyle(toolbar.querySelector('button[disabled]')!).opacity === '0.4', 'Disabled native control lost its state');
+    setComposerActionIcon(factory, asset);
+    check(factory.firstElementChild === icon, 'Unchanged icon was replaced');
+    composerThemesChecked++;
+  }
+  if (originalTheme === null) delete document.documentElement.dataset.milxdyXTheme;
+  else document.documentElement.dataset.milxdyXTheme = originalTheme;
+  toolbar.remove(); composerStyle.remove();
   let namesChecked = 0;
   for (const profile of ['max', 'moderate']) {
     document.documentElement.dataset.milxdyReskinProfile = profile;
@@ -103,7 +193,7 @@ try {
   check(prompt.hidden, 'Signed-out chat shows jump prompt');
   const result = document.createElement('pre');
   result.id = 'result';
-  const outcome = { passed: true, namesChecked, chatDismissal: true, boostRestore: true };
+  const outcome = { passed: true, namesChecked, composerThemesChecked, chatDismissal: true, boostRestore: true };
   (globalThis as any).__miscResult = outcome;
   result.textContent = JSON.stringify(outcome);
   document.body.append(result);
@@ -115,3 +205,5 @@ try {
   result.textContent = JSON.stringify(outcome);
   document.body.append(result);
 }
+
+})();

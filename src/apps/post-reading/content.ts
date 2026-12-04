@@ -1,3 +1,4 @@
+import { isGrokActionControl } from "../../platform/runtime/grok-action-control";
 import { readingScrollBehavior, reducedMotionHighlightMode, scrollFullQuoteWordIntoView } from "./motion-policy";
 export { reducedMotionHighlightMode } from "./motion-policy";
 import { postReadingPerformancePolicy, type PostReadingPerformancePolicy } from "./performance-policy";
@@ -1619,13 +1620,7 @@ function findGrokButton(tweet: HTMLElement, footer: HTMLElement | null = null): 
   return Array.from(tweet.querySelectorAll<HTMLElement>('button, [role="button"], a, [aria-label], [data-testid]')).find((button) => {
     if (button.closest('[data-testid="quoteTweet"]')) return false;
     if (footer?.contains(button)) return false;
-    const text = [
-      button.getAttribute("aria-label") || "",
-      button.getAttribute("data-testid") || "",
-      button.textContent || "",
-      button instanceof HTMLAnchorElement ? button.href : "",
-    ].join(" ").toLowerCase();
-    return text.includes("grok");
+    return isGrokActionControl(button);
   }) || null;
 }
 

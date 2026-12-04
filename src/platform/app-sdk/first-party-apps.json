@@ -2066,7 +2066,8 @@
       {
         "id": "reviewMp3",
         "label": "Export as MP3",
-        "placement": "shareMenu"
+        "placement": "shareMenu",
+        "icon": "post-reading/export-mp3.svg"
       }
     ],
     "pageContextActions": [

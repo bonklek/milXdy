@@ -4,9 +4,12 @@ import { FIRST_PARTY_APPS } from "../../platform/app-sdk/first-party-registry";
 import { setupMaxProfileBenchmark } from "../../platform/diagnostics/max-profile-benchmark";
 import { setupRootVisualState } from "../../platform/visuals/root-visual-state";
 import { appsForRuntimeSite, resolveRuntimeSite, startsMilxdyUiRuntime } from "../../platform/runtime/site-runtime";
+import { installEarlyActionLayout } from "../../platform/runtime/early-action-layout";
 
 const runtimeSite = resolveRuntimeSite(window.location);
+const earlyActionLayout = runtimeSite?.id === "x" ? installEarlyActionLayout() : null;
 const runtimeApps = runtimeSite && startsMilxdyUiRuntime(runtimeSite) ? appsForRuntimeSite(FIRST_PARTY_APPS, runtimeSite) : [];
+const remistatsApp = runtimeApps.find(app => app.id === "remistats" && app.available !== false);
 let contentRuntime = runtimeSite && startsMilxdyUiRuntime(runtimeSite) ? createContentRuntime(runtimeApps, runtimeSite) : null;
 
 if (runtimeSite?.mode === "bridgeOnly") {
@@ -55,9 +58,25 @@ function removeStaleMilxdyUi(): void {
 async function bootFeatures(): Promise<void> {
   if (!runtimeSite || !contentRuntime) return;
   if (runtimeSite.id === "x") {
-    await setupRootVisualState();
+    await Promise.all([
+      setupRootVisualState(),
+      remistatsApp?.isEnabled() ?? Promise.resolve(false),
+    ]).then(([, enabled]) => earlyActionLayout?.configure(
+      enabled,
+    )).catch(error => {
+      earlyActionLayout?.configure(false);
+      throw error;
+    });
     await setupNonFollowedGifFilter();
     setupMaxProfileBenchmark();
   }
   await contentRuntime.boot();
 }
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && changes["milxdy.remistats.enabled"]) {
+    const value = changes["milxdy.remistats.enabled"].newValue;
+    earlyActionLayout?.configure(Boolean(remistatsApp)
+      && (typeof value === "boolean" ? value : remistatsApp?.defaultEnabled === true));
+  }
+});

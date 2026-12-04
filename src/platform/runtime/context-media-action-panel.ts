@@ -69,7 +69,10 @@ function createPanelView(request: PanelRequest): {
     if (request.currentClose() === close) request.setClose(null);
     document.removeEventListener("pointerdown", dismiss, true); window.removeEventListener("keydown", escape, true);
   };
-  const dismiss = (event: PointerEvent) => { if (!event.composedPath().includes(panel)) close(); };
+  const dismiss = (event: PointerEvent) => {
+    const path = event.composedPath();
+    if (!path.includes(panel) && !(assistant && path.includes(assistant))) close();
+  };
   const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); close(); } };
   const openAssistant = () => { assistant?.remove(); assistant = createAssistant(request.selected.sourceUrl); document.body.append(assistant); return { ok: true }; };
   surface.dataset.openAssistant = "ready";

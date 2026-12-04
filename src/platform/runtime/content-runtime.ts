@@ -1,3 +1,4 @@
+import { isGrokActionControl } from "./grok-action-control";
 import { tweetOwnsNode, quotedTweetRoot, tweetBadgeAnchor } from "../scanner/tweet-ownership";
 import { handleHubEscape, focusHubInitialControl } from "./hub-focus";
 import { playCatalogLaunchSound } from "./catalog-launch-sound";
@@ -8,6 +9,7 @@ import { createAppPresetService } from "../settings/app-presets";
 import { openNativeReply, hasVisibleNativeReplyComposer } from "./native-reply-insertion";
 import { replyTemplateStorageDefaults, resolveReplyTemplates, reconcileReplySelection } from "./reply-action-templates";
 import { markTweetHeaderScaffold, tweetHeaderScaffoldPresent } from "./tweet-header-scaffold";
+import { reservePokeActionSlot } from "./early-action-layout";
 import {
   appChromeSummary,
   chromeStyleLabel,
@@ -33,7 +35,8 @@ import { DisposableStore } from "./disposables";
 import { persistManifestSetting } from "./manifest-setting-storage";
 import { createComposerActionRefreshScheduler } from "./composer-action-refresh";
 import { composerActionButtonIdentity, findPackageComposerActionButton } from "./composer-action-identity";
-import { eligibleContextualPostActions } from "./contextual-post-actions";
+import { setComposerActionIcon, syncComposerActionColor } from "./composer-action-visual";
+import { eligibleContextualPostActions, moveCopyLinkToTop } from "./contextual-post-actions";
 import { eligibleContextMediaActions } from "./context-media-actions";
 import { createComposerActionContext, createComposerActionPanel, createComposerActionServices } from "./composer-action-panel";
 import { openContextMediaActionPanel as openContextMediaActionPanelService } from "./context-media-action-panel";
@@ -1448,13 +1451,7 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
         if (button.closest('[data-testid="quoteTweet"]')) return false;
         if (button.closest('[data-testid="Tweet-User-Avatar"]')) return false;
         if (actionRow?.contains(button)) return false;
-        const text = [
-          button.getAttribute("aria-label") || "",
-          button.getAttribute("data-testid") || "",
-          button.textContent || "",
-          button instanceof HTMLAnchorElement ? button.href : "",
-        ].join(" ").toLowerCase();
-        return text.includes("grok");
+        return isGrokActionControl(button);
       })
       || Array.from(surface.element.querySelectorAll<HTMLElement>('[data-testid="caret"], [aria-label*="More"], [aria-label*="more"], button, [role="button"], a'))
         .find((button) => {
@@ -1528,17 +1525,7 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
     if (findOwnedTweetNode(surface, '[data-reminet-action-poke-group="true"], [data-milxdy-tweet-slot="remistats-action-poke"]')) return "present";
     const actionRow = surface.actionRow;
     if (!actionRow) return "missing";
-    const slot = document.createElement("span");
-    slot.dataset.milxdyTweetSlot = "remistats-action-poke";
-    slot.dataset.reminetActionPokeGroup = "true";
-    slot.dataset.reminetPokeState = "empty";
-    slot.className = "reminet-action-poke-group";
-    slot.setAttribute("aria-hidden", "true");
-    const like = actionRow.querySelector<HTMLElement>('[data-testid="like"], [data-testid="unlike"]');
-    const likeSlot = like?.closest<HTMLElement>('[role="group"] > div') || like?.parentElement?.parentElement;
-    if (likeSlot) likeSlot.insertAdjacentElement("afterend", slot);
-    else actionRow.append(slot);
-    return "created";
+    return reservePokeActionSlot(surface.element, actionRow) ? "created" : "missing";
   }
 
   function isShowMoreExpansionControl(button: HTMLElement): boolean {
@@ -1651,6 +1638,7 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
       reference.parentElement.insertBefore(item, reference);
       injected = true;
     }
+    moveCopyLinkToTop(menu);
     return injected || actions.every(({ app, action }) => menu.querySelector(`[data-milxdy-contextual-post-action="${app.id}:${action.id}"]`));
   }
 
@@ -2046,6 +2034,7 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
       if (!Array.from(actionRows).some((row) => row.contains(slot))) slot.remove();
     }
     for (const actionRow of actionRows) {
+      syncComposerActionColor(actionRow);
       let slot = actionRow.querySelector<HTMLElement>(":scope > [data-milxdy-composer-actions]");
       if (!slot) {
         slot = document.createElement("span");
@@ -2090,12 +2079,10 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
         button.setAttribute("aria-expanded", String(
           activeComposerAction?.button === button && activeComposerAction.panel.isConnected,
         ));
-        button.textContent = action.icon ? "" : action.label.slice(0, 1).toUpperCase();
         if (action.icon) {
-          const icon = document.createElement("img");
-          icon.src = runtimeAssetUrl(resolveAppIconAsset(action.icon));
-          icon.alt = "";
-          button.replaceChildren(icon);
+          setComposerActionIcon(button, runtimeAssetUrl(resolveAppIconAsset(action.icon)));
+        } else if (button.textContent !== action.label.slice(0, 1).toUpperCase()) {
+          button.textContent = action.label.slice(0, 1).toUpperCase();
         }
         if ((app.hostComposerActions || []).includes("nativeDrafts")) {
           let drafts = Array.from(slot.querySelectorAll<HTMLButtonElement>("button[data-app-id][data-host-action='nativeDrafts']"))
@@ -2111,7 +2098,6 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
             drafts.title = "Drafts";
             drafts.setAttribute("aria-label", "Open X Drafts");
           }
-          if (drafts) syncNativeDraftsVisual(drafts, actionRow);
         }
       }
     }
@@ -2156,15 +2142,6 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
     pen.setAttribute("d", "m8 17 1-3 6.5-6.5 2 2L11 16l-3 1Z");
     svg.append(paper, pen);
     return svg;
-  }
-
-  function syncNativeDraftsVisual(button: HTMLButtonElement, actionRow: HTMLElement): void {
-    const nativeIcon = actionRow.querySelector<SVGElement>(
-      'button:not(.milxdy-composer-action) svg',
-    );
-    const color = nativeIcon ? getComputedStyle(nativeIcon).color : "";
-    if (color) button.style.color = color;
-    else button.style.removeProperty("color");
   }
 
   let activeComposerAction: { appId: string; ownerId: string; button: HTMLButtonElement; panel: HTMLElement; close: () => void } | null = null;
@@ -2388,6 +2365,7 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
   }
 
   function updateThemedAppIcons(): void {
+    if (isXRuntime()) refreshComposerActionButtons();
     for (const app of state.apps) {
       const registration = state.dockRegistrations.get(app.id);
       if (!registration || !app.dock?.icon) continue;
