@@ -178,7 +178,8 @@ export async function saveOverlayAppLayout(options: SaveOptions): Promise<Overla
     updatedAt: Date.now(),
   };
   store.apps[options.appId] = record;
-  await saveOverlayAppLayoutStore(store);
+  // A failed load leaves no cache; writing then would replace every stored layout with this one.
+  if (storeCache) await saveOverlayAppLayoutStore(store);
   return record;
 }
 
@@ -413,8 +414,9 @@ async function loadOverlayAppLayoutStore(): Promise<OverlayAppLayoutStoreV1> {
       return storeCache;
     })
     .catch(() => {
-      storeCache = { version: 1, apps: {} };
-      return storeCache;
+      // Never cache the empty fallback: a later save would persist it over the real layouts.
+      loadPromise = null;
+      return { version: 1, apps: {} };
     });
   return loadPromise;
 }

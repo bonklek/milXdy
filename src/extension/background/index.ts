@@ -1269,7 +1269,8 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   void runUpdateCheck();
 });
 
-void scheduleUpdateChecks();
+// Service-worker wakes must not re-arm the alarm, or the interval never elapses.
+void chrome.alarms.get(UPDATE_ALARM_NAME).then((alarm) => alarm || scheduleUpdateChecks(), () => scheduleUpdateChecks());
 
 function removePersistedLegacyReminetChatDiagnostics(): void {
   void removeLegacyReminetChatDiagnostics(chrome.storage.local).catch(() => undefined);

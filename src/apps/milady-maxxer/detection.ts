@@ -163,7 +163,11 @@ function scheduleDetectionDiagnosticsWrite(): void {
 
 async function loadModelMetadata(): Promise<ResolvedModel> {
   if (!modelMetadataPromise) {
-    modelMetadataPromise = resolveModel();
+    modelMetadataPromise = resolveModel().catch((error) => {
+      // Let the next detection retry instead of caching one failed fetch for the page's life.
+      modelMetadataPromise = null;
+      throw error;
+    });
   }
   return modelMetadataPromise;
 }

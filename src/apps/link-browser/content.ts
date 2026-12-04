@@ -191,7 +191,8 @@ function render(): void {
   iframe.title = "Link Browser";
   iframe.src = state.currentUrl;
   iframe.referrerPolicy = "no-referrer";
-  iframe.sandbox.add("allow-forms", "allow-popups", "allow-scripts", "allow-top-navigation-by-user-activation");
+  // No top navigation: framed pages come from arbitrary tweet links and could replace the x.com tab.
+  iframe.sandbox.add("allow-forms", "allow-popups", "allow-scripts");
   iframe.addEventListener("load", () => {
     state.iframeLoaded = true;
     clearLoadTimer();
@@ -284,7 +285,9 @@ function clearLoadTimer(): void {
 function urlLabel(value: string): string {
   try {
     const url = new URL(value);
-    return `${url.hostname}${decodeURIComponent(url.pathname)}`.slice(0, 80);
+    let path = url.pathname;
+    try { path = decodeURIComponent(path); } catch { /* keep the encoded path */ }
+    return `${url.hostname}${path}`.slice(0, 80);
   } catch {
     return "No page selected";
   }
