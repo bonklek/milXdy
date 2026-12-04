@@ -1,4 +1,5 @@
 import { renderStatusGroups } from "./status-summary";
+import { NON_FOLLOWED_GIF_FILTER_KEY, VIDEO_POST_FILTER_KEY } from "../../platform/runtime/feed-media-filters";
 import { renderAppearancePresentation } from "./settings-appearance-view";
 import { setupSettingsView } from "./settings-view";
 import { setupUpdateStatus, formatCheckedAt } from "./update-status";
@@ -159,7 +160,8 @@ const bindings: Record<string, ControlBinding> = {
   ...Object.fromEntries(([ ["xSounds.enabled", "x"], ["xChatSounds.send", "xChatSend"], ["xChatSounds.message", "xChatMessage"] ] as const).map(([id, group]) => [id, { area: "local" as const, key: AUDIO_GROUP_KEYS[group], kind: "boolean" as const, fallback: true }])),
   ...Object.fromEntries(AUDIO_CUES.map(cue => [`audioVolume.${cue}`, { area: "local" as const, key: audioCueVolumeKey(cue), kind: "number" as const, fallback: 1 }])),
   "composerTools.enabled": { area: "local", key: "milxdy.composerTools.enabled", kind: "boolean", fallback: true },
-  "feed.hideNonFollowedGifs": { area: "local", key: "milxdy.feed.hideNonFollowedGifs", kind: "boolean", fallback: false },
+  "feed.hideNonFollowedGifs": { area: "local", key: NON_FOLLOWED_GIF_FILTER_KEY, kind: "boolean", fallback: false },
+  "feed.hideVideoPosts": { area: "local", key: VIDEO_POST_FILTER_KEY, kind: "boolean", fallback: false },
   diagnosticsEnabled: { area: "local", key: "milxdy.diagnostics.enabled", kind: "boolean", fallback: false },
   "interfaceSounds.enabled": { area: "local", key: INTERFACE_SOUNDS_ENABLED_KEY, kind: "boolean", fallback: true },
   "interfaceSounds.volume": { area: "local", key: INTERFACE_SOUNDS_VOLUME_KEY, kind: "number", fallback: DEFAULT_INTERFACE_SOUNDS_VOLUME },

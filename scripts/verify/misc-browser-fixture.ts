@@ -8,9 +8,65 @@ import { normalizeVisualTheme } from '../../src/platform/visuals/reskin-profile'
 import css from '../../src/platform/visuals/reskin.css';
 import composerCss from '../../src/platform/runtime/composer-action.css';
 import { setComposerActionIcon, syncComposerActionColor } from '../../src/platform/runtime/composer-action-visual';
+import { NON_FOLLOWED_GIF_FILTER_KEY, setupFeedMediaFilters, VIDEO_POST_FILTER_KEY } from '../../src/platform/runtime/feed-media-filters';
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
+}
+
+async function verifyVideoPostFilter(): Promise<void> {
+  type StorageListener = Parameters<typeof chrome.storage.onChanged.addListener>[0];
+  const originalChrome = globalThis.chrome;
+  const listeners = new Set<StorageListener>();
+  const saved: Record<string, boolean> = {};
+  const change = (key: string, newValue: boolean) => {
+    saved[key] = newValue;
+    for (const listener of listeners) listener({ [key]: { newValue } }, 'local');
+  };
+  Object.assign(globalThis, { chrome: {
+    runtime: { id: 'fixture-extension' },
+    storage: { local: { get: async (defaults: object) => ({ ...defaults, ...saved }) }, onChanged: {
+      addListener: (listener: StorageListener) => listeners.add(listener),
+      removeListener: (listener: StorageListener) => listeners.delete(listener),
+    } },
+  } });
+  const feed = document.createElement('section');
+  feed.innerHTML = [
+    '<article data-testid="tweet"><video></video>Video caption</article>',
+    '<article data-testid="tweet"><div data-testid="quoteTweet"><div data-testid="videoPlayer"></div></div></article>',
+    '<article data-testid="tweet"><img alt="Photo"></article>',
+    '<article data-testid="tweet"><div data-testid="User-Name" data-following="false"></div><img src="data:image/gif,stub" aria-label="GIF"></article>',
+    '<article data-testid="tweet">Post rendered before its media</article>',
+    '<video></video>',
+  ].join('');
+  document.body.append(feed);
+  let dispose: (() => void) | undefined;
+  try {
+    const [video, quote, photo, gifImage, lazy, outsideVideo] = Array.from(feed.children) as HTMLElement[];
+    const hidden = (post: HTMLElement) => getComputedStyle(post).display === 'none';
+    dispose = await setupFeedMediaFilters();
+    check(!hidden(video) && !hidden(quote), 'Video posts should be visible by default');
+    change(NON_FOLLOWED_GIF_FILTER_KEY, true);
+    change(VIDEO_POST_FILTER_KEY, true);
+    check(hidden(video) && hidden(quote) && !hidden(photo), 'Filter must hide video and quoted video posts while keeping photos visible');
+    lazy.innerHTML = '<div data-testid="videoComponent"></div>';
+    check(hidden(lazy), 'A post must be filtered when its video arrives');
+    let pauses = 0;
+    let outsidePauses = 0;
+    video.querySelector('video')!.pause = () => { pauses++; };
+    (outsideVideo as HTMLVideoElement).pause = () => { outsidePauses++; };
+    outsideVideo.dispatchEvent(new Event('play'));
+    video.querySelector('video')!.dispatchEvent(new Event('play'));
+    check(pauses === 1 && outsidePauses === 0 && !hidden(outsideVideo), 'Only videos in filtered posts should be stopped');
+    change(VIDEO_POST_FILTER_KEY, false);
+    check(!hidden(video) && !hidden(quote) && !hidden(lazy) && hidden(gifImage), 'Disabling the video filter must preserve the independent GIF filter');
+    video.querySelector('video')!.dispatchEvent(new Event('play'));
+    check(pauses === 1, 'The video filter should stop intercepting playback when disabled');
+  } finally {
+    dispose?.();
+    feed.remove();
+    Object.assign(globalThis, { chrome: originalChrome });
+  }
 }
 
 (async () => {
@@ -193,7 +249,8 @@ try {
   check(prompt.hidden, 'Signed-out chat shows jump prompt');
   const result = document.createElement('pre');
   result.id = 'result';
-  const outcome = { passed: true, namesChecked, composerThemesChecked, chatDismissal: true, boostRestore: true };
+  await verifyVideoPostFilter();
+  const outcome = { passed: true, namesChecked, composerThemesChecked, chatDismissal: true, boostRestore: true, videoPostFilter: true };
   (globalThis as any).__miscResult = outcome;
   result.textContent = JSON.stringify(outcome);
   document.body.append(result);

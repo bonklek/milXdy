@@ -1,4 +1,4 @@
-import { setupNonFollowedGifFilter } from "../../platform/runtime/non-followed-gif-filter";
+import { setupFeedMediaFilters } from "../../platform/runtime/feed-media-filters";
 import { createContentRuntime } from "../../platform/runtime/content-runtime";
 import { FIRST_PARTY_APPS } from "../../platform/app-sdk/first-party-registry";
 import { setupMaxProfileBenchmark } from "../../platform/diagnostics/max-profile-benchmark";
@@ -67,7 +67,7 @@ async function bootFeatures(): Promise<void> {
       earlyActionLayout?.configure(false);
       throw error;
     });
-    await setupNonFollowedGifFilter();
+    await setupFeedMediaFilters();
     setupMaxProfileBenchmark();
   }
   await contentRuntime.boot();

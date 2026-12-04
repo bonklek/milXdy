@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { load } from "cheerio";
-import { nonFollowedGifPost } from "./non-followed-gif-filter";
+import { nonFollowedGifPost } from "./feed-media-filters";
 
 function post(html: string): HTMLElement {
   const $ = load(`<article data-testid="tweet">${html}</article>`);
