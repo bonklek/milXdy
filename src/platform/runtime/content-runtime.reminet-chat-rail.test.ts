@@ -53,8 +53,7 @@ describe("RemiNet Chat disconnected rail contract", () => {
     expect(reconnect).not.toContain("remilia-auth:");
     expect(reconnect).toContain('data-chat-action="login"');
     expect(clickHandler).toContain('type: "reminetChat:openLogin"');
-    expect(background).toContain("await chrome.action.openPopup()");
-    expect(background).toContain('chrome.runtime.getURL("popup.html?focus=remilia-login")');
+    expect(background).toContain("return openRemiliaLoginSettings()");
     expect(authRouter).toContain('chrome.runtime.getURL("popup.html")');
     expect(authRouter).toContain("actual.pathname === expected.pathname");
     expect(authRouter).toContain("sender.frameId !== 0");
