@@ -159,7 +159,7 @@ class SettingsTooltips {
       if(!text || source.querySelector("button, a, input")) return;
       if(this.messages.get(source)?.compact === text) return;
       let compact = text;
-      if(text.length > 55 || /[.!](?:\s|$)/.test(text)) {
+      if(document.documentElement.dataset.settingsView !== "tab" && (text.length > 55 || /[.!](?:\s|$)/.test(text))) {
         const count = text.match(/^\d+ ZIP files?/i)?.[0];
         compact = count ?? (/no folder/i.test(text) ? "No folder" : /no build/i.test(text) ? "Not started"
           : /no saved/i.test(text) ? "No entries" : /failed|could not|unavailable|requires|unsupported|not supported|error/i.test(text) ? "Unavailable"

@@ -326,9 +326,9 @@ function detectStoredXTheme(): XTheme | null {
 function normalizeStoredThemeValue(value: unknown): XTheme | null {
   if (typeof value !== "string") return null;
   const normalized = value.trim().toLowerCase();
-  if (normalized === "light" || normalized === "lights out") return "light";
+  if (normalized === "light") return "light";
   if (normalized === "dim") return "dim";
-  if (normalized === "dark" || normalized === "lights_out" || normalized === "black") return "dark";
+  if (normalized === "dark" || normalized === "lights_out" || normalized === "lights out" || normalized === "black") return "dark";
   return null;
 }
 

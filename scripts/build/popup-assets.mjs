@@ -5,6 +5,7 @@ export async function copyPopupAssets(output) {
     copyFile('assets/extension/popup/popup.html', `${output}/popup.html`),
     copyFile('assets/extension/popup/popup.css', `${output}/popup.css`),
     copyFile('assets/extension/popup/connection-status.svg', `${output}/connection-status.svg`),
+    cp('assets/shared/fonts', `${output}/remilia-fonts`, { recursive: true }),
     cp('assets/extension/popup/remilia-login', `${output}/remilia-login`, { recursive: true }),
   ]);
 }

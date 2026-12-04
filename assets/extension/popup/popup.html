@@ -101,6 +101,7 @@
         <span class="tab-shell"><button class="tab" type="button" data-panel="remilia"><span>Remilia</span></button></span>
         <span class="tab-shell"><button class="tab" type="button" data-panel="addons"><span>Add-ons</span></button></span>
         <button id="settingsSearchToggle" class="tab tab-search-toggle" type="button" aria-label="Search all settings" aria-expanded="false" aria-controls="tabSearchRow"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="5"/><path d="m14 14 5 5"/></svg></button>
+        <button id="settingsOpenTab" class="tab tab-open-settings" type="button" title="Open settings in a tab" aria-label="Open settings in a tab"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6m0-6L10 14M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg></button>
       </nav>
       <div id="tabSearchRow" class="tab-search-row" hidden>
         <input id="tabSearchInput" type="search" aria-label="Search all settings" placeholder="Search all settings" autocomplete="off">
@@ -466,7 +467,7 @@
             <button type="button" data-visual-preset="min"><strong>Minimal</strong><small>Mostly standard X styling.</small></button>
             <button type="button" data-visual-preset="moderate"><strong>Balanced</strong><small>A mix of X styling and Milady effects.</small></button>
             <button type="button" data-visual-preset="max"><strong>Full</strong><small>Remilia appearance with the most visual effects.</small></button>
-            <button type="button" data-visual-preset="custom"><strong>Custom</strong><small>Your saved theme.</small></button>
+            <button type="button" data-visual-preset="custom"><strong>Custom</strong><small>Your own appearance choices.</small></button>
           </div>
           <p class="message" id="visualMessage"></p>
         </section>
@@ -481,7 +482,7 @@
             <label class="field"><span>Theme name</span><input id="visualThemeName" type="text" placeholder="My theme"></label>
             <label class="field"><span>Starting preset</span><select id="visualProfile"><option value="max">Full</option><option value="moderate">Balanced</option><option value="min">Minimal</option></select></label>
             <label class="field"><span>Post font</span><select id="visualTweetFont"><option value="twitter">X default</option><option value="hei">Remilia Hei</option><option value="mincho">Remilia Mincho</option><option value="menlo">Remilia Menlo</option></select></label>
-            <label class="field"><span>Interface font</span><select id="visualUiFont"><option value="hei">Remilia Hei</option><option value="menlo">Remilia Menlo</option><option value="system">System</option></select><small>Font for interface text, including menus and navigation.</small></label>
+            <label class="field"><span>Interface font</span><select id="visualUiFont"><option value="twitter">X default</option><option value="hei">Remilia Hei</option><option value="menlo">Remilia Menlo</option><option value="system">System</option></select><small>Font for interface text, including menus and navigation.</small></label>
           </div>
           <div class="appearance-color-row">
           <label class="setting"><span><strong>Remilia profile color</strong><small>Use your RemiliaNET profile color for X background and accents on Full appearance. Turn off to use your custom theme color. Settings keep your profile accent on every preset.</small></span><input id="visualUseRemiliaProfileColor" type="checkbox"></label>

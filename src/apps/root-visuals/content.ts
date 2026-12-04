@@ -1,3 +1,4 @@
+import { homeLinkHasVisibleNavigationLabels } from "./home-logo-layout";
 import { playXActionSound, disposeXActionSound } from "./x-action-sound";
 import { AudioGroups, migrateXChatSoundPreference } from "../../lib/audio-groups";
 import { XChatSounds } from "./x-chat-sounds";
@@ -442,20 +443,6 @@ function updateHomeLogoVariant(homeLink: HTMLAnchorElement, wrapper: HTMLElement
       transition: none;
       cursor: pointer;
     `;
-}
-
-function homeLinkHasVisibleNavigationLabels(homeLink: HTMLAnchorElement): boolean {
-  const header = homeLink.closest<HTMLElement>('header[role="banner"]');
-  if (!header) return false;
-  const navText = Array.from(header.querySelectorAll<HTMLElement>('nav a span, [data-testid^="AppTabBar_"] span'))
-    .some((span) => {
-      const text = (span.textContent || "").trim();
-      if (!/^(Home|Explore|Notifications|Messages|Grok|Premium|Profile|More)$/i.test(text)) return false;
-      const rect = span.getBoundingClientRect();
-      const style = window.getComputedStyle(span);
-      return rect.width > 20 && rect.height > 8 && style.display !== "none" && style.visibility !== "hidden";
-    });
-  return navText;
 }
 
 function resolveHomeLogoAccentColor(): string {

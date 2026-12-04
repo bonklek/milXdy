@@ -64,7 +64,16 @@ export function saveVisualSound(element: HTMLInputElement | HTMLSelectElement): 
 
 export function appendSavedConfigurationsControl(parent: HTMLElement | null, restore: () => Promise<unknown>, failed: () => void): void {
   const button = document.createElement("button"); button.type = "button";
-  button.textContent = "Saved configurations…";
+  button.textContent = "Saved configurations";
+  button.className = "secondary-button";
+  button.dataset.savedConfigurations = "true";
   button.addEventListener("click", () => { void restore().catch(failed); });
   parent?.append(button);
+}
+
+/** This immediate feature toggle must not apply other edits in the theme editor. */
+export async function saveVisualMaxxerEnabled(disableMaxxer: boolean): Promise<void> {
+  const stored = await chrome.storage.local.get(VISUAL_THEME_KEY);
+  const saved = normalizeVisualTheme(stored[VISUAL_THEME_KEY]);
+  await chrome.storage.local.set({ [VISUAL_THEME_KEY]: { ...saved, disableMaxxer } });
 }

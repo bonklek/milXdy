@@ -1,4 +1,6 @@
 import { renderStatusGroups } from "./status-summary";
+import { renderAppearancePresentation } from "./settings-appearance-view";
+import { setupSettingsView } from "./settings-view";
 import { setupUpdateStatus, formatCheckedAt } from "./update-status";
 import { setupSettingsAsciiArt } from "./settings-ascii-art";
 import { AUDIO_GROUP_KEYS, migrateXChatSoundPreference } from "../../platform/settings/audio-groups";
@@ -13,7 +15,7 @@ import { buildAppPresetTargets } from "../../platform/settings/app-presets";
 import { createPopupPresetController } from "./preset-controller";
 import { presetValue, samePresetValue, type PresetTarget } from "../../platform/settings/preset-transaction";
 import { reviewPreset } from "../../platform/settings/preset-review";
-import { visualEditorElements, saveVisualSound, appendSavedConfigurationsControl } from "./visual-editor-controls";
+import { visualEditorElements, saveVisualSound, saveVisualMaxxerEnabled, appendSavedConfigurationsControl } from "./visual-editor-controls";
 
 type Area = "local" | "sync";
 type ControlKind = "boolean" | "number" | "string" | "nullableString" | "handleList";
@@ -142,6 +144,7 @@ type GitHubReleaseAsset = {
 
 let activeWikiLaterSearchId: string | null = null;
 let visualDraft: VisualThemeSettings = DEFAULT_VISUAL_THEME;
+let appliedVisualDraft: VisualThemeSettings = DEFAULT_VISUAL_THEME;
 let visualMode: ReskinProfile | "custom" = "moderate";
 let visualSelectedThemeId = "new";
 let fullAppearanceWarningAccepted = false;
@@ -236,7 +239,7 @@ const bindings: Record<string, ControlBinding> = {
   "reminet.beetleInstantResults": { area: "sync", key: "milxdy.reminet.beetleInstantResults", kind: "boolean", fallback: false },
 };
 
-void boot();
+void setupSettingsView().then(boot);
 
 let accountAccentColor = "";
 let accountSignedIn = false;
@@ -720,11 +723,12 @@ async function setupVisualSettings(): Promise<void> {
     [VISUAL_THEME_KEY]: DEFAULT_VISUAL_THEME,
   });
   visualDraft = normalizeVisualTheme(stored[VISUAL_THEME_KEY], normalizeReskinProfile(stored[RESKIN_PROFILE_KEY]));
+  appliedVisualDraft = visualDraft;
   visualMode = visualDraft.profile;
   writeVisualEditor(visualDraft);
   await renderVisualThemeSelect();
   renderVisualPresetButtons();
-  appendSavedConfigurationsControl(apply.parentElement, () => fullStartTargets().then(allowed => popupPresets.restore(allowed)), () => showVisualMessage("Could not load saved configurations.", "warn"));
+  appendSavedConfigurationsControl(document.querySelector<HTMLElement>("[data-pack-transfer]") ?? apply.parentElement, () => fullStartTargets().then(allowed => popupPresets.restore(allowed)), () => showVisualMessage("Could not load saved configurations.", "warn"));
 
 
   setupPresetSelection(presetButtons, themeSelect);
@@ -734,13 +738,14 @@ async function setupVisualSettings(): Promise<void> {
     void loadSelectedVisualTheme(themeSelect.value);
   });
   for (const element of visualEditorElements()) {
+    element.addEventListener("input", () => renderAppearancePresentation(readVisualEditor(), JSON.stringify(readVisualEditor()) !== JSON.stringify(appliedVisualDraft)));
     element.addEventListener("change", () => {
       visualDraft = readVisualEditor();
       applyAccentColor(visualDraft.interfaceAccentColor);
       visualMode = "custom";
       renderVisualPresetButtons();
       if (element.id === "visualDisableMaxxer") {
-        void persistVisualTheme(visualDraft).then(() => showVisualMessage("Saved Maxxer setting."));
+        void saveMaxxerEnabled(visualDraft.disableMaxxer).then(() => showVisualMessage("Saved Maxxer setting."));
       } else {
         saveVisualSound(element);
       }
@@ -904,6 +909,7 @@ function visualPresetTargets(settings: VisualThemeSettings, profileAudio?: Reski
 async function loadVisualEditorFromStorage(): Promise<void> {
   const stored = await chrome.storage.local.get([RESKIN_PROFILE_KEY, VISUAL_THEME_KEY]);
   visualDraft = normalizeVisualTheme(stored[VISUAL_THEME_KEY], normalizeReskinProfile(stored[RESKIN_PROFILE_KEY]));
+  appliedVisualDraft = visualDraft;
   writeVisualEditor(visualDraft); renderVisualPresetButtons();
 }
 
@@ -951,14 +957,10 @@ function confirmFullAppearanceWarning(): Promise<boolean> {
   });
 }
 
-async function persistVisualTheme(settings: VisualThemeSettings): Promise<VisualThemeSettings> {
-  const theme = normalizeVisualTheme(settings);
-  visualDraft = theme;
-  await chrome.storage.local.set({
-    [RESKIN_PROFILE_KEY]: theme.profile,
-    [VISUAL_THEME_KEY]: theme,
-  });
-  return theme;
+async function saveMaxxerEnabled(disableMaxxer: boolean): Promise<void> {
+  await saveVisualMaxxerEnabled(disableMaxxer);
+  appliedVisualDraft = { ...appliedVisualDraft, disableMaxxer };
+  renderVisualPresetButtons();
 }
 
 async function applyProfileAudioPreset(settings: ProfileAudioSettings): Promise<void> {
@@ -1237,6 +1239,7 @@ function readVisualEditor(): VisualThemeSettings {
 
 
 function renderVisualPresetButtons(): void {
+  renderAppearancePresentation(readVisualEditor(), JSON.stringify(readVisualEditor()) !== JSON.stringify(appliedVisualDraft));
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-visual-preset]")) {
     button.setAttribute("aria-pressed", String(button.dataset.visualPreset === visualMode));
   }

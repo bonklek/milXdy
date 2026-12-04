@@ -29,6 +29,10 @@ function setupIconChoices(root: Element): void {
       } else {
         const icon = choiceIcon(names[index]);
         if(icon) button.append(icon);
+        const caption = document.createElement("span");
+        caption.className = "shape-choice-caption";
+        caption.textContent = names[index];
+        button.append(caption);
       }
       group.append(button);
       button.addEventListener("click", event => { event.preventDefault(); choose(index); });
