@@ -39,6 +39,9 @@ export type RemiliaAuthErrorCode =
   | "AUTH_RESPONSE_INVALID"
   | "TOKEN_EXCHANGE_FAILED"
   | "TOKEN_REQUEST_REJECTED"
+  | "AUTH_CODE_REJECTED"
+  | "LOGIN_CLIENT_REJECTED"
+  | "TOKEN_REQUEST_INVALID"
   | "TOKEN_RESPONSE_INVALID"
   | "SIGNING_KEYS_UNAVAILABLE"
   | "ID_TOKEN_INVALID"
@@ -136,6 +139,9 @@ const KNOWN_ERRORS = new Set<RemiliaAuthErrorCode>([
   "AUTH_RESPONSE_INVALID",
   "TOKEN_EXCHANGE_FAILED",
   "TOKEN_REQUEST_REJECTED",
+  "AUTH_CODE_REJECTED",
+  "LOGIN_CLIENT_REJECTED",
+  "TOKEN_REQUEST_INVALID",
   "TOKEN_RESPONSE_INVALID",
   "SIGNING_KEYS_UNAVAILABLE",
   "ID_TOKEN_INVALID",
@@ -289,6 +295,9 @@ export function remiliaErrorMessage(error: RemiliaAuthError | null): string {
     AUTH_WINDOW_FAILED: "Chrome could not start Remilia Login. Close any other Remilia Login window, then try again.",
     AUTH_RESPONSE_INVALID: "Remilia Login returned an invalid authorization response. Nothing was stored; try again.",
     TOKEN_EXCHANGE_FAILED: "Remilia Login finished, but the secure connection could not be completed. Nothing was stored; try again.",
+    AUTH_CODE_REJECTED: "Remilia rejected the authorization code (invalid_grant). Sign in again and complete every requested step. If it repeats, Remilia needs to check the code, session, redirect URI and PKCE rejection in its Login logs.",
+    LOGIN_CLIENT_REJECTED: "Remilia rejected milXdy's Login client (invalid_client or unauthorized_client). Remilia needs to review the tpa-milxdy public-client configuration.",
+    TOKEN_REQUEST_INVALID: "Remilia rejected the token request format (invalid_request). The milXdy and Remilia Login integration needs review.",
     TOKEN_REQUEST_REJECTED: "Remilia Login returned, but Remilia rejected the secure connection request. Nothing was stored; try once more. If it repeats, the Login client needs review.",
     TOKEN_RESPONSE_INVALID: "Remilia returned an incomplete secure connection response. Nothing was stored; try again.",
     SIGNING_KEYS_UNAVAILABLE: "milXdy could not load Remilia's identity verification keys. Nothing was stored; check your connection and try again.",

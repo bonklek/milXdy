@@ -312,6 +312,9 @@ async function performInteractiveLogin(generation: number, signal: AbortSignal):
       redirect_uri: redirectUri,
       response_type: "code",
       scope: OIDC_SCOPE,
+      // An explicit Connect/Reconnect must reauthenticate, including any newly
+      // required second factor, rather than silently reuse an older SSO login.
+      prompt: "login",
       state,
       nonce,
       code_challenge: challenge,
@@ -366,8 +369,10 @@ async function performRefresh(generation: number, signal: AbortSignal): Promise<
     await setLastError(undefined);
     return grant(rotated);
   } catch (error) {
+    // A reconnect or disconnect owns the stored state now; a stale refresh must not touch it.
+    if (generation !== authGeneration || signal.aborted) return failure("CANCELLED", credentials.grantedScopes);
     const code = normalizeAuthError(error);
-    if (code === "REFRESH_REJECTED" || code === "TOKEN_EXPIRED") {
+    if (code === "REFRESH_REJECTED" || code === "TOKEN_EXPIRED" || code === "ID_TOKEN_SUBJECT_INVALID") {
       await clearCredentials();
       await setLastError("TOKEN_EXPIRED");
       return failure("REFRESH_REJECTED", credentials.grantedScopes);

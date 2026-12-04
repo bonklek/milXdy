@@ -218,7 +218,7 @@ describe("Remilia connection UI contract", () => {
     expect(source).not.toContain("onboardingOpenRemilia");
     expect(source).not.toContain("onboardingRetryRemilia");
     expect(source).not.toContain("Check connection");
-    expect(source).not.toContain("setMessage(remiliaErrorMessage");
+    expect(source).not.toContain('setMessage(remiliaErrorMessage(failure.lastError), "error")');
   });
 
   it("renders one primary connection action when the account is known disconnected", () => {

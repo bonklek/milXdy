@@ -741,6 +741,64 @@ html[data-milxdy-visual-remistats-box="true"][data-milxdy-x-theme="dim"] .remine
   border-color: transparent;
 }
 
+.reminet-poke-button[data-reminet-poke-sign-in="true"] {
+  --reminet-sign-in-surface: #fff;
+  --reminet-sign-in-ink: #272b30;
+  cursor: pointer;
+  opacity: 1;
+  transition: none;
+}
+
+.reminet-poke-button[data-reminet-poke-sign-in="true"] .reminet-poke-outline-icon {
+  opacity: 0.55;
+}
+
+/* Keep the lock and tooltip legible instead of dimming the whole control. */
+.reminet-poke-button[data-reminet-poke-sign-in="true"]::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='black' d='M4 7V5a4 4 0 018 0v2h1v8H3V7h1zm2 0h4V5a2 2 0 00-4 0v2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.reminet-poke-button[data-reminet-poke-sign-in="true"]:hover {
+  background: rgba(127, 127, 127, 0.18) !important;
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35);
+}
+
+.reminet-poke-button[data-reminet-poke-sign-in="true"]:hover .reminet-poke-outline-icon {
+  opacity: 0.35;
+}
+
+.reminet-poke-button[data-reminet-poke-sign-in="true"]:hover::after {
+  content: "Sign in first";
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  padding: 6px 8px;
+  border: 1px solid #777;
+  border-radius: 5px;
+  background: var(--reminet-sign-in-surface);
+  color: var(--reminet-sign-in-ink);
+  font: 600 12px/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+html[data-milxdy-x-theme="dark"] .reminet-poke-button[data-reminet-poke-sign-in="true"],
+html[data-milxdy-x-theme="dim"] .reminet-poke-button[data-reminet-poke-sign-in="true"],
+[data-theme="dark"] .reminet-poke-button[data-reminet-poke-sign-in="true"] {
+  --reminet-sign-in-surface: #272b30;
+  --reminet-sign-in-ink: #f2f2f2;
+}
+
 .reminet-action-poke-group .reminet-poke-outline-icon {
   width: 18px;
   height: 18px;

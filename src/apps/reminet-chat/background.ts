@@ -1,4 +1,5 @@
 import { registerBackgroundMessageHandlers } from "../../platform/background/router";
+import { openRemiliaLoginSettings } from "../../platform/background/remilia-login-settings";
 import { isRemiliaMediaUrl } from "../../platform/media/remilia-media-allowlist";
 import {
   getRemiliaAuthStatus,
@@ -179,13 +180,7 @@ async function handleChatMessage(message: ChatMessage, sender: chrome.runtime.Me
       return await authStatus();
     }
     if (message.type === "reminetChat:openLogin") {
-      await chrome.storage.session.set({ "milxdy.popup.focusRemiliaLogin": true });
-      try {
-        await chrome.action.openPopup();
-      } catch {
-        await chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?focus=remilia-login"), active: true });
-      }
-      return { ok: true };
+      return openRemiliaLoginSettings();
     }
     if (message.type === "reminetChat:legacy:uploadAttachment") {
       const request = parseLegacyMediaUploadRequest(message);

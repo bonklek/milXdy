@@ -247,7 +247,9 @@ export class RemiStatsOfficialService {
     const cooldownAccount = await this.pokeCooldowns.currentAccount();
     const result = await this.client.pokeUser(clean);
     if (result.ok) {
-      await this.pokeCooldowns.remove(clean, cooldownAccount);
+      const cooldownUntil = authoritativeCooldownUntil({ nextAllowedAt: result.data.next_allowed_at }, this.now());
+      if (cooldownUntil > this.now()) await this.pokeCooldowns.store(clean, cooldownUntil, cooldownAccount);
+      else await this.pokeCooldowns.remove(clean, cooldownAccount);
       await this.storePokeDiagnostic({ ok: true, status: result.status });
       return {
         ok: true,
@@ -255,7 +257,8 @@ export class RemiStatsOfficialService {
         scope: REMILIA_SCOPE_POKES_WRITE,
         status: result.status,
         data: result.data,
-        cooldownMs: 0,
+        cooldownMs: Math.max(0, cooldownUntil - this.now()),
+        ...(cooldownUntil > this.now() ? { cooldownUntil, cooldownSource: "official" as const } : {}),
       };
     }
 
@@ -441,7 +444,7 @@ function finiteNumberOrNull(value: unknown): number | null {
   return isFiniteNumber(value) ? value : null;
 }
 
-function authoritativeCooldownUntil(error: RemiliaApiError, now: number): number {
+function authoritativeCooldownUntil(error: Pick<RemiliaApiError, "nextAllowedAt" | "retryAfterMs">, now: number): number {
   if (isFiniteNumber(error.nextAllowedAt)) {
     const timestamp = error.nextAllowedAt >= 100_000_000_000
       ? error.nextAllowedAt

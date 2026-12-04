@@ -663,6 +663,19 @@ describe("RemiStats official API service", () => {
     expect(JSON.stringify(storage.values.get(REMISTATS_POKE_COOLDOWN_STORAGE_KEY) ?? {})).not.toContain("alice");
   });
 
+  it.each([1_800_000_090, 1_800_000_090_000])("keeps a success response's next_allowed_at deadline (%s)", async (deadline) => {
+    const now = 1_800_000_000_000;
+    const pokeUser = vi.fn().mockResolvedValue({ ok: true, status: 200,
+      data: { target_handle: "alice", poked_at: now / 1000, next_allowed_at: deadline } });
+    const storage = new MemoryStorage();
+    const service = new RemiStatsOfficialService(apiClient({ pokeUser } as Partial<RemiliaApiClient>), storage, () => now);
+    await expect(service.pokeUser("alice")).resolves.toMatchObject({
+      ok: true, cooldownMs: 90_000, cooldownUntil: now + 90_000, cooldownSource: "official",
+    });
+    await expect(service.getPokeEligibility("alice")).resolves.toMatchObject({ canPoke: false, cooldownMs: 90_000 });
+    expect(pokeUser).toHaveBeenCalledOnce();
+  });
+
   it("uses next_allowed_at as the authoritative cooldown and stores a redacted diagnostic", async () => {
     const now = 1_800_000_000_000;
     const pokeUser = vi.fn().mockResolvedValue(failure({

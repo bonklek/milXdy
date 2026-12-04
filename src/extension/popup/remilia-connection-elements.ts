@@ -3,7 +3,7 @@ export async function createConnectionElements() {
   const migration = document.getElementById("remiliaMigration");
   const consent = document.getElementById("remiliaConsent");
   const statusTitle = document.getElementById("remiliaAuthTitle");
-  setupConnectionTooltip();
+  const showConnectionFeedback = setupConnectionTooltip();
   const statusDetail = document.getElementById("remiliaAuthDetail");
   const identity = document.getElementById("remiliaIdentity");
   const accountNameViewport = document.getElementById("topbarAccountName");
@@ -58,11 +58,16 @@ export async function createConnectionElements() {
     message!.hidden = !text;
     if (kind) message!.dataset.kind = kind;
     else delete message!.dataset.kind;
+    if (text) showConnectionFeedback();
   };
 
   const setBusy = (busy: boolean) => {
     root!.toggleAttribute("aria-busy", busy);
     for (const button of actionButtons) button.disabled = busy;
+    for (const button of [connect, reconnect]) {
+      const label = button?.querySelector('.rmn-login__label');
+      if (label) label.textContent = busy ? 'Opening Remilia Login…' : 'Log in with RemiliaNET';
+    }
     disconnect!.setAttribute("aria-busy", String(busy));
     disconnect!.setAttribute("aria-label", busy ? "Disconnecting RemiliaNET" : "Signed in with RemiliaNET. Disconnect RemiliaNET");
     const signedLabel = disconnect!.querySelector(".rmn-status__label");
@@ -75,7 +80,7 @@ export async function createConnectionElements() {
 }
 export type ConnectionElements = NonNullable<Awaited<ReturnType<typeof createConnectionElements>>>;
 
-function setupConnectionTooltip(): void {
+function setupConnectionTooltip(): () => void {
   const indicator = document.getElementById("remiliaStatusIcon");
   const positionIndicatorTip = () => {
     if (!indicator) return;
@@ -113,5 +118,9 @@ function setupConnectionTooltip(): void {
   indicator?.addEventListener("focus", positionIndicatorTip);
   window.addEventListener("resize", positionIndicatorTip);
   window.addEventListener("scroll", positionIndicatorTip, true);
-
+  return () => {
+    cancelIndicatorTipClose();
+    positionIndicatorTip();
+    if (indicatorRegion) indicatorRegion.dataset.tooltipOpen = "true";
+  };
 }

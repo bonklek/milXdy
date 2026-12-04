@@ -46,9 +46,11 @@ export async function setupRemiliaConnectionPanel(deps: PanelDependencies): Prom
       const response = await chrome.runtime.sendMessage(request)
         .catch(() => ({ error: { code: "BACKGROUND_UNAVAILABLE" } }));
       const record = response && typeof response === "object" ? response as Record<string, unknown> : null;
-      if (!record || record.ok === false) {
+      if (!record || record.ok !== true) {
         const failure = normalizeRemiliaAuthResponse(response);
         await renderStatus(failure, true);
+        // renderStatus owns the single error alert and focuses it, which keeps
+        // the connection details visible without repeating the same text.
         setMessage("");
         return;
       }
@@ -59,6 +61,8 @@ export async function setupRemiliaConnectionPanel(deps: PanelDependencies): Prom
       }
       setMessage(typeof successText === "function" ? successText(record) : successText, "success");
       await deps.renderOnboarding();
+    } catch {
+      setMessage(remiliaErrorMessage({ code: "BACKGROUND_UNAVAILABLE" }), "error");
     } finally {
       setBusy(false);
     }

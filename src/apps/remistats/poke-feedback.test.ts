@@ -58,7 +58,11 @@ describe("actual RemiStats content poke handler", () => {
     await f.run(f.button);
     expect(f.deps.request).toHaveBeenCalledExactlyOnceWith({ type: "remistats:pokeXAuthor", xHandle: "test_handle", expectedRemiliaUsername: marker });
     expect(f.deps.success).toHaveBeenCalledExactlyOnceWith(f.button, marker);
-    expect(f.button.dataset.reminetPokeState).toBe("idle");
+    expect(f.deps.startCooldown).toHaveBeenCalledExactlyOnceWith(marker, 86_400_000, "native-duration");
+    // The real cooldown renderer disables all matching buttons.
+    f.button.disabled = true;
+    await f.run(f.button);
+    expect(f.deps.request).toHaveBeenCalledOnce();
     expect(f.button.dataset.reminetPokeMessage).toBeUndefined();
     expect(warn).not.toHaveBeenCalled();
   });
@@ -92,5 +96,25 @@ it("preserves success credit and warns against retry when only local statistics 
   const f = fixture({ ok: true, localPokeStatsRecorded: false });
   await f.run(f.button);
   expect(f.deps.success).toHaveBeenCalledOnce(); expect(f.deps.request).toHaveBeenCalledOnce();
-  expect(f.button.dataset.reminetPokeState).toBe("idle"); expect(f.button.title).toContain("Local poke count could not be saved; do not retry the poke");
+  expect(f.deps.startCooldown).toHaveBeenCalledExactlyOnceWith(marker, 86_400_000, "native-duration");
+});
+
+it("starts the returned cooldown on the first successful poke without resetting the button to idle", async () => {
+  const f = fixture({ ok: true, cooldownMs: 90_000 });
+  await f.run(f.button);
+  expect(f.deps.success).toHaveBeenCalledOnce();
+  expect(f.deps.startCooldown).toHaveBeenCalledExactlyOnceWith(marker, 90_000, "official");
+  expect(f.deps.state.mock.calls.some(([, state]) => state === 'idle')).toBe(false);
+});
+
+it("does not send a second poke from a replacement button while the first is pending", async () => {
+  const f = fixture({ ok: true });
+  let resolve!: (value: Record<string, unknown>) => void;
+  f.deps.request.mockImplementation(() => new Promise(done => { resolve = done; }));
+  const first = f.run(f.button);
+  const replacement = { ...f.button, dataset: {}, disabled: false } as HTMLButtonElement;
+  await f.run(replacement);
+  expect(f.deps.request).toHaveBeenCalledOnce();
+  resolve({ ok: true });
+  await first;
 });

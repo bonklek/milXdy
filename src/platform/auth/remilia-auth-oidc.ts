@@ -91,6 +91,11 @@ async function exchangeToken(endpoint: string, params: Record<string, string>, s
       if (data.error === "invalid_grant" && params.grant_type === "refresh_token") {
         throw new AuthProtocolError("REFRESH_REJECTED");
       }
+      // Retain only known OAuth categories; never expose descriptions, tokens,
+      // authorization codes or the provider response body to the popup/storage.
+      if (data.error === "invalid_grant") throw new AuthProtocolError("AUTH_CODE_REJECTED");
+      if (data.error === "invalid_client" || data.error === "unauthorized_client") throw new AuthProtocolError("LOGIN_CLIENT_REJECTED");
+      if (data.error === "invalid_request") throw new AuthProtocolError("TOKEN_REQUEST_INVALID");
       throw new AuthProtocolError("TOKEN_REQUEST_REJECTED");
     }
     return data;
@@ -119,6 +124,8 @@ async function credentialsFromTokenResponse(
     ? await validateIdToken(idToken, discovery, expectedNonce, signal)
     : previous ? { sub: previous.identity.id } : null;
   if (!claims) throw new AuthProtocolError("ID_TOKEN_FORMAT_INVALID");
+  // OIDC Core 12.2: a refreshed ID token must keep the original subject.
+  if (returnedIdToken && previous && claims.sub !== previous.identity.id) throw new AuthProtocolError("ID_TOKEN_SUBJECT_INVALID");
   const expiresIn = Number(data.expires_in);
   if (!Number.isFinite(expiresIn) || expiresIn <= 0) throw new AuthProtocolError("TOKEN_RESPONSE_INVALID");
   const grantedScopes = normalizeScopes(data.scope, previous?.grantedScopes);

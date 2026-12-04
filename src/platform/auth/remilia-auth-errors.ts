@@ -31,6 +31,7 @@ function toUiError(code: RemiliaAuthErrorCode): RemiliaUiErrorCode {
     || code === "AUTH_SETUP_FAILED" || code === "AUTH_PAGE_LOAD_FAILED"
     || code === "AUTH_WINDOW_UNAVAILABLE" || code === "AUTH_WINDOW_FAILED"
     || code === "AUTH_RESPONSE_INVALID" || code === "TOKEN_EXCHANGE_FAILED"
+    || code === "AUTH_CODE_REJECTED" || code === "LOGIN_CLIENT_REJECTED" || code === "TOKEN_REQUEST_INVALID"
     || code === "TOKEN_REQUEST_REJECTED" || code === "TOKEN_RESPONSE_INVALID"
     || code === "SIGNING_KEYS_UNAVAILABLE" || code === "ID_TOKEN_INVALID"
     || code === "ID_TOKEN_FORMAT_INVALID" || code === "ID_TOKEN_ALGORITHM_INVALID"

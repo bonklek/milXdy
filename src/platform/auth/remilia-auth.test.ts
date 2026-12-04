@@ -80,7 +80,9 @@ describe("Remilia OIDC PKCE", () => {
     expect(authorization.searchParams.get("client_id")).toBe(CLIENT_ID);
     expect(authorization.searchParams.get("redirect_uri")).toBe(REDIRECT_URI);
     expect(authorization.searchParams.get("scope")?.split(" ")).toEqual(["openid"]);
-    expect(authorization.searchParams.has("prompt")).toBe(false);
+    expect(authorization.searchParams.get("prompt")).toBe("login");
+    expect(authorization.searchParams.has("login_hint")).toBe(false);
+    expect(authorization.searchParams.has("id_token_hint")).toBe(false);
     expect(authorization.searchParams.get("code_challenge_method")).toBe("S256");
     expect(authorization.searchParams.get("state")).toMatch(/^[A-Za-z0-9_-]{40,}$/);
     expect(authorization.searchParams.get("nonce")).toMatch(/^[A-Za-z0-9_-]{40,}$/);
@@ -561,7 +563,13 @@ describe("Remilia OIDC PKCE", () => {
     expect(fixture.session.size).toBe(0);
   });
 
-  it("reports a bounded token-request rejection without retaining the provider response", async () => {
+  it.each([
+    ["invalid_grant", "AUTH_CODE_REJECTED"],
+    ["invalid_client", "LOGIN_CLIENT_REJECTED"],
+    ["unauthorized_client", "LOGIN_CLIENT_REJECTED"],
+    ["invalid_request", "TOKEN_REQUEST_INVALID"],
+    ["fixture-provider-detail", "TOKEN_REQUEST_REJECTED"],
+  ])("reports bounded OAuth rejection %s without retaining the provider response", async (providerError, expectedError) => {
     const fixture = installChrome();
     vi.mocked(chrome.identity.launchWebAuthFlow).mockImplementation(async ({ url }) => {
       const state = new URL(url).searchParams.get("state");
@@ -570,16 +578,17 @@ describe("Remilia OIDC PKCE", () => {
     vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
       if (String(input) === DISCOVERY_URL) return jsonResponse(discovery());
       if (String(input) === TOKEN_ENDPOINT) {
-        return jsonResponse({ error: "fixture-provider-detail" }, 400);
+        return jsonResponse({ error: providerError, error_description: "private-provider-description" }, 400);
       }
       throw new Error("unexpected request");
     }));
     const auth = await loadAuth();
     await auth.noteRemiliaAuthInstalled("install");
 
-    await expect(auth.connectRemiliaAuth()).resolves.toMatchObject({ ok: false, error: "TOKEN_REQUEST_REJECTED" });
-    expect((await auth.getRemiliaAuthStatus()).lastError).toEqual({ code: "TOKEN_REQUEST_REJECTED" });
+    await expect(auth.connectRemiliaAuth()).resolves.toMatchObject({ ok: false, error: expectedError });
+    expect((await auth.getRemiliaAuthStatus()).lastError).toEqual({ code: expectedError });
     expect(JSON.stringify([...fixture.local.values()])).not.toContain("fixture-provider-detail");
+    expect(JSON.stringify([...fixture.local.values()])).not.toContain("private-provider-description");
     expect(fixture.session.size).toBe(0);
   });
 

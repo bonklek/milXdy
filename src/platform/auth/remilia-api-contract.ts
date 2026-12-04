@@ -137,6 +137,7 @@ export type RemiliaApiBeetleCards = Record<string, RemiliaApiBeetleCard>;
 export type RemiliaApiPoke = {
   target_handle: string;
   poked_at: number;
+  next_allowed_at?: number;
 };
 
 export type RemiliaApiChatMedia = {

@@ -206,7 +206,7 @@ reconcile to that same authoritative state.
 
 Successful pokes count toward Miladymaxxer XP the same way likes do when milXdy can map the poked RemiNet account to a tracked Milady X/Twitter handle.
 
-The idle poke icon is an outline hand icon. It changes state only while sending or showing a cooldown.
+The idle poke icon is an outline hand icon. After success, it shows a server-provided countdown or **Poked** when no deadline is available. Visible buttons for the same user stay disabled together, including replacement buttons after a timeline update.
 
 If the poke icon is missing, confirm **RemiNet connector icons** and **Poke icon** are enabled, then refresh the X/Twitter tab.
 

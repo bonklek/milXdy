@@ -7,7 +7,7 @@ describe("Chat extension login handoff", () => {
   beforeEach(async () => {
     vi.resetModules(); vi.clearAllMocks();
     mocks.popup.mockResolvedValue(undefined); mocks.createTab.mockResolvedValue({}); mocks.setSession.mockResolvedValue(undefined);
-    vi.stubGlobal("chrome", { runtime: { id: "extension-id", getURL: (path: string) => `chrome-extension://extension-id/${path}`, onConnect: { addListener: vi.fn() } }, action: { openPopup: mocks.popup }, tabs: { create: mocks.createTab }, storage: { session: { set: mocks.setSession } } });
+    vi.stubGlobal("chrome", { runtime: { id: "extension-id", getURL: (path: string) => `chrome-extension://extension-id/${path}`, onConnect: { addListener: vi.fn() } }, action: { openPopup: mocks.popup }, tabs: { create: mocks.createTab, query: vi.fn().mockResolvedValue([]) }, storage: { session: { set: mocks.setSession } } });
     await import("./background");
   });
   const handler = () => mocks.register.mock.calls[0][0][0];

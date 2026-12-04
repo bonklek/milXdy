@@ -104,7 +104,9 @@ export type RemiStatsPokeSuccess = {
   scope: typeof REMILIA_SCOPE_POKES_WRITE;
   status: number;
   data: RemiliaApiPoke;
-  cooldownMs: 0;
+  cooldownMs: number;
+  cooldownUntil?: number;
+  cooldownSource?: "official";
   localPokeStatsRecorded?: boolean;
 };
 

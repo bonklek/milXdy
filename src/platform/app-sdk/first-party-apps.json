@@ -2527,6 +2527,7 @@
         "remistats:getMyStatsForXProfile",
         "remistats:resolvePokeTargets",
         "remistats:pokeXAuthor",
+        "remistats:openLogin",
         "remistats:markNotificationsRead",
         "reminetIdentity:resolve",
         "reminetIdentity:getProfile",

@@ -1,4 +1,5 @@
 import { refreshPokeAuthentication } from "./auth-poke-refresh";
+import { canShowPokeSignInHint, createPokeSignInHint } from "./poke-sign-in-hint";
 import { maintainBadgeTextFlow, releaseBadgeTextFlow, insertBadgeSlot, positionBadgeSlotNearTweetTime, markBadgeSlotEmpty, removeEmptyBadgeRow } from "./badge-flow";
 import { tweetOwnsNode, quotedTweetRoot, quotedTweetHandle, badgeMatchesTweetAuthor, tweetBadgeAnchor } from "../../lib/tweet-ownership";
 import { resolveBadgeProfiles } from "./badge-profile-lookup";
@@ -221,10 +222,12 @@ let activeTooltipBadge = null;
 let tooltipHideTimer = null;
 const pokeCooldowns = new Map();
 const pokeCooldownSources = new Map();
+const successfulPokes = new Set();
 const pokeCountdownTimers = new Map();
 const pokeButtonsByUsername = new Map();
 const pokeEligibilityChecked = new Set();
 const confirmedPokeTargets = new Map();
+const pokeAuthenticationRequired = new Set();
 const confirmedProfileIdentities = new Map();
 const profileIdentityPending = new Map();
 const profileIdentityLatestRequests = new Map();
@@ -556,6 +559,7 @@ async function processPokeTargetBatch(xHandles) {
   const requestGeneration = ++pokeTargetRequestGeneration;
   for (const xHandle of requested) {
     confirmedPokeTargets.delete(xHandle);
+    pokeAuthenticationRequired.delete(xHandle);
     if (pokeTargetLatestRequests.has(xHandle)) pokeTargetLatestRequests.delete(xHandle);
     pokeTargetLatestRequests.set(xHandle, requestGeneration);
   }
@@ -574,6 +578,14 @@ async function processPokeTargetBatch(xHandles) {
       return new Map();
     }
     if (!response.ok || !Array.isArray(response.targets)) {
+      if (response.authRequired === true) {
+        for (const xHandle of requested) {
+          if (pokeTargetLatestRequests.get(xHandle) === requestGeneration) pokeAuthenticationRequired.add(xHandle);
+        }
+        while (pokeAuthenticationRequired.size > SCORE_CACHE_LIMIT) {
+          pokeAuthenticationRequired.delete(pokeAuthenticationRequired.values().next().value);
+        }
+      }
       recordRuntimePhase('poke', response.authRequired ? 'directory-auth-required'
         : response.scopeRequired ? 'directory-scope-required'
         : response.category === 'rate_limit' ? 'directory-rate-limited'
@@ -798,7 +810,16 @@ async function fetchUserScore(username) {
 function createPokeButton(username, standalone = false, xHandle = '') {
   const clean = cleanRemiliaUsername(username);
   const cleanXHandle = cleanExactXHandle(xHandle);
-  if (!clean || !cleanXHandle || !isConfirmedPokeTarget(clean, cleanXHandle)) return null;
+  if (!clean || !cleanXHandle || !isConfirmedPokeTarget(clean, cleanXHandle)) {
+    const cached = scoreCache.get(cleanXHandle.toLowerCase());
+    const profile = cached && Date.now() - cached.timestamp < CONFIG.cacheTimeout ? cached.data : undefined;
+    return canShowPokeSignInHint(pokeAuthenticationRequired.has(cleanXHandle.toLowerCase()), profile, cleanXHandle)
+      ? createPokeSignInHint(standalone, restorePokeButtonIcon, async () => {
+        const response = await runtimeSendMessage({ type: 'remistats:openLogin' }, 'remistats:openLogin');
+        if (!response?.ok) throw new Error('Settings unavailable');
+      })
+      : null;
+  }
 
   const button = document.createElement('button');
   button.className = standalone
@@ -864,6 +885,8 @@ function applyKnownPokeCooldown(button, username) {
   const cooldownUntil = pokeCooldowns.get(key) || 0;
   if (cooldownUntil > Date.now()) {
     startPokeCooldown(button, clean, cooldownUntil - Date.now(), pokeCooldownSources.get(key));
+  } else if (successfulPokes.has(key)) {
+    setPokeButtonState(button, 'success', `Poked ${clean}. Cooldown time is unavailable.`);
   }
 }
 
@@ -1068,16 +1091,15 @@ function attachProfileBadgeGroup(userNameSection, group) {
 
 function createPokeCluster(username, xHandle = '') {
   const clean = cleanRemiliaUsername(username);
-  if (!clean) return null;
   const group = document.createElement('div');
   group.className = 'reminet-action-poke-group';
   group.dataset.reminetActionPokeGroup = 'true';
-  group.dataset.reminetUsername = clean;
+  if (clean) group.dataset.reminetUsername = clean;
   const pokeButton = createPokeButton(clean, true, xHandle);
   if (!pokeButton) return null;
   group.dataset.reminetPokeState = 'ready';
   group.appendChild(pokeButton);
-  void updateIncomingPokeFlag(group, clean);
+  if (clean) void updateIncomingPokeFlag(group, clean);
   return group;
 }
 
@@ -1411,6 +1433,7 @@ function installRemiStatsDelegation() {
 
   const keydownHandler = (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (event.target.closest?.('[data-reminet-poke-sign-in]')) return;
     const badge = event.target.closest?.('[data-reminet-badge]');
     const profileUrl = badge?.dataset.reminetProfileUrl;
     if (!profileUrl) return;
@@ -1422,6 +1445,7 @@ function installRemiStatsDelegation() {
   const clickHandler = (event) => {
     const pokeButton = event.target.closest?.('[data-reminet-poke]');
     if (pokeButton) {
+      if (pokeButton.dataset.reminetPokeSignIn === 'true') return;
       event.stopPropagation();
       event.preventDefault();
       void handlePokeClick(pokeButton);
@@ -1489,7 +1513,14 @@ const handlePokeClick = createPokeClickHandler({
   success(button, username) {
     notifyMiladymaxxerPokeCredit(button, username);
     maybeLikePokedTweet(button);
-    clearPokeCooldownForUsername(username);
+    const key = username.toLowerCase();
+    successfulPokes.add(key);
+    while (successfulPokes.size > SCORE_CACHE_LIMIT) successfulPokes.delete(successfulPokes.values().next().value);
+    if ((pokeCooldowns.get(key) || 0) <= Date.now()) {
+      for (const visible of pokeButtonsForUsername(username)) {
+        setPokeButtonState(visible, 'success', `Poked ${username}. Cooldown time is unavailable.`);
+      }
+    }
   },
 });
 
@@ -1594,6 +1625,7 @@ function startPokeCooldown(button, username, cooldownMs, source = 'official') {
   const normalizedMs = Math.max(1000, Number(cooldownMs) || 0);
   const until = Date.now() + normalizedMs;
   const key = username.toLowerCase();
+  successfulPokes.delete(key);
   pokeCooldowns.set(key, until);
   pokeCooldownSources.set(key, source);
 
@@ -1605,12 +1637,14 @@ function startPokeCooldown(button, username, cooldownMs, source = 'official') {
   );
 
   let cancelNextTick = null;
+  let initialRender = true;
   const update = () => {
     cancelNextTick = null;
-    if (!lifecycleActive() || !button.isConnected) {
+    if (!lifecycleActive() || (!initialRender && !button.isConnected)) {
       clearPokeCountdown(button);
       return;
     }
+    initialRender = false;
     const remaining = until - Date.now();
     if (remaining <= 0) {
       clearPokeCountdown(button);
@@ -1621,7 +1655,7 @@ function startPokeCooldown(button, username, cooldownMs, source = 'official') {
     }
     const label = formatPokeCooldown(remaining);
     button.textContent = label;
-    const fallbackLabel = source === 'offline-fallback' ? ' (offline fallback)' : '';
+    const fallbackLabel = source === 'offline-fallback' ? ' (offline fallback)' : source === 'native-duration' ? ' (RemiliaNET 24-hour cooldown)' : '';
     button.title = `Poke ${username} again in ${label}${fallbackLabel}`;
     button.setAttribute('aria-label', button.title);
     cancelNextTick = runtimeScheduler.timeout(update, 1000);
@@ -1635,22 +1669,12 @@ function startPokeCooldown(button, username, cooldownMs, source = 'official') {
 function startPokeCooldownForUsername(username, cooldownMs, source = 'official') {
   const clean = cleanRemiliaUsername(username);
   if (!clean) return;
+  successfulPokes.delete(clean.toLowerCase());
   const until = Date.now() + Math.max(1000, Number(cooldownMs) || 0);
   pokeCooldowns.set(clean.toLowerCase(), until);
   pokeCooldownSources.set(clean.toLowerCase(), source);
   for (const button of pokeButtonsForUsername(clean)) {
     startPokeCooldown(button, clean, until - Date.now(), source);
-  }
-}
-
-function clearPokeCooldownForUsername(username) {
-  const clean = cleanRemiliaUsername(username);
-  if (!clean) return;
-  pokeCooldowns.delete(clean.toLowerCase());
-  pokeCooldownSources.delete(clean.toLowerCase());
-  for (const button of pokeButtonsForUsername(clean)) {
-    clearPokeCountdown(button);
-    setPokeButtonState(button, 'idle', 'Poke');
   }
 }
 
@@ -1668,8 +1692,10 @@ function clearAllPokeCountdowns() {
   pokeButtonsByUsername.clear();
   pokeCooldowns.clear();
   pokeCooldownSources.clear();
+  successfulPokes.clear();
   pokeEligibilityChecked.clear();
   confirmedPokeTargets.clear();
+  pokeAuthenticationRequired.clear();
   confirmedProfileIdentities.clear();
   profileIdentityRequestGeneration += 1;
   profileIdentityPending.clear();
@@ -2009,7 +2035,6 @@ function insertActionPoke(element, username, xHandle = '') {
     fillActionPokeSlot(existing, clean, xHandle || extractUsername(element));
     return;
   }
-  if (!clean) return;
   const actions = findTweetActionRow(element);
   if (!actions) return;
   const cluster = createPokeCluster(clean, xHandle || extractUsername(element));
@@ -2541,6 +2566,8 @@ function observeStorageSettings() {
     if (!lifecycleActive()) return;
     if (area === 'sync') window.reminetSounds?.applySettings?.(changes);
     if (area === 'local' && changes['milxdy.remiliaAuth.control.v1']) {
+      pokeAuthenticationRequired.clear();
+      successfulPokes.clear();
       refreshPokeAuthentication({ confirmedPokeTargets, pokeTargetLatestRequests, fillActionPokeSlot, isEnabled: () => remistatsEnabled, runtimeScheduler, lifecycleActive, surfaceIsInsideQuoteTweet, remistatsReconciliationPolicy, processSurfaceElement, insertProfileBadge });
       return;
     }

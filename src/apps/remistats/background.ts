@@ -1,6 +1,7 @@
 import { recordMaxxerPoke } from "../milady-maxxer/poke-statistics-background";
 import { remiliaApiClient } from "../../platform/background/remilia-api-registration";
 import { registerBackgroundMessageHandlers } from "../../platform/background/router";
+import { openRemiliaLoginSettings } from "../../platform/background/remilia-login-settings";
 import { getRemiliaAuthStatus } from "../../platform/auth/remilia-auth";
 import { RemiStatsOfficialService, type RemiStatsStorage } from "./official-api";
 
@@ -9,6 +10,7 @@ const REMISTATS_MESSAGE_TYPES = new Set([
   "remistats:getMyStatsForXProfile",
   "remistats:resolvePokeTargets",
   "remistats:pokeXAuthor",
+  "remistats:openLogin",
   "remistats:markNotificationsRead",
   "beetol:poke",
   "beetol:pokeEligibility",
@@ -36,6 +38,11 @@ export const remiStatsOfficialService = new RemiStatsOfficialService(
 );
 
 registerBackgroundMessageHandlers([
+  {
+    type: "remistats:openLogin",
+    matches: isRemiStatsOfficialMessage,
+    handle: handleRemiStatsOfficialMessage,
+  },
   {
     type: "remistats:getMyStats",
     matches: isRemiStatsOfficialMessage,
@@ -79,6 +86,7 @@ registerBackgroundMessageHandlers([
 ]);
 
 export type RemiStatsOfficialMessage =
+  | { type: "remistats:openLogin" }
   | { type: "remistats:getMyStats" }
   | { type: "remistats:getMyStatsForXProfile"; xHandle: string }
   | { type: "remistats:resolvePokeTargets"; xHandles: string[] }
@@ -122,6 +130,8 @@ async function handleRemiStatsOfficialMessage(
 ): Promise<Record<string, unknown>> {
   if (!isTrustedRemiStatsSender(sender)) return invalidRequest();
   switch (message.type) {
+    case "remistats:openLogin":
+      return openRemiliaLoginSettings();
     case "remistats:getMyStats":
       return remiStatsOfficialService.getMyStats();
     case "remistats:getMyStatsForXProfile":
