@@ -105,9 +105,15 @@ const COOLDOWN_KEY_ALIASES: Record<string, string> = {
   beetle_hunt: "beetleHunt",
   beetlehunt: "beetleHunt",
   hunt: "beetleHunt",
+  claim_beetle: "catchBeetle",
+  claimbeetle: "catchBeetle",
   catch_beetle: "catchBeetle",
   catchbeetle: "catchBeetle",
   catch: "catchBeetle",
+  claim_ubc: "claimUBC",
+  claimubc: "claimUBC",
+  claim_cheese: "claimUBC",
+  claimcheese: "claimUBC",
 };
 
 export async function readOfficialBeetleSnapshot(
@@ -344,7 +350,7 @@ function normalizeCooldownValue(value: unknown, now: number): number | undefined
     record.retryAfter,
   );
   if (remainingSeconds !== undefined) return Math.max(0, remainingSeconds * 1000);
-  const until = firstDefined(record.until, record.available_at, record.availableAt, record.next_at, record.nextAt);
+  const until = firstDefined(record.until, record.available_at, record.availableAt, record.next_at, record.nextAt, record.next_allowed_at, record.nextAllowedAt);
   const untilTimestamp = normalizeTimestamp(until);
   if (untilTimestamp !== undefined) return Math.max(0, untilTimestamp - now);
 

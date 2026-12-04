@@ -810,3 +810,29 @@
   padding: 5px 7px;
   font-size: 11px;
 }
+
+/* Browse official inventory without losing the shared claim status and refresh control. */
+.beetol-shell { touch-action:auto; }
+.beetol-tab, .beetol-head { touch-action:none; }
+#beetol-hunter-root [hidden] { display:none !important; }
+.beetol-view-tabs { display:flex; gap:6px; padding:8px 8px 0; }
+.beetol-view-tabs button { flex:1; min-height:30px; border:1px solid var(--beetol-border); border-radius:5px; background:var(--beetol-button); color:var(--beetol-text); font:inherit; font-size:11px; font-weight:700; line-height:1.3; cursor:pointer; }
+.beetol-view-tabs button[aria-selected="true"] { border-color:var(--beetol-accent); box-shadow:inset 0 -2px 0 var(--beetol-accent); }
+.beetol-view-tabs button:focus-visible, .beetol-inventory-pages button:focus-visible { outline:2px solid var(--beetol-accent); outline-offset:2px; }
+.beetol-status-row { flex-wrap:wrap; gap:2px 8px; padding:6px 0; }
+.beetol-status-row > span { flex:1; }
+.beetol-status-row small { flex:0 0 100%; color:var(--beetol-muted); font-size:9px; line-height:1.4; }
+.beetol-inventory-controls { display:grid; grid-template-columns:minmax(0,1fr) 88px; gap:8px; margin:6px 0 10px; }
+.beetol-inventory-controls label { display:grid; gap:4px; min-width:0; color:var(--beetol-muted); }
+.beetol-inventory-controls :is(input,select) { width:100%; min-width:0; min-height:30px; border:1px solid var(--beetol-border); border-radius:4px; background:var(--beetol-panel); color:var(--beetol-text); padding:5px; font:inherit; }
+.beetol-inventory-summary { margin:0 0 8px; color:var(--beetol-muted); line-height:1.5; }
+.beetol-inventory-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; max-height:260px; overflow-y:auto; overscroll-behavior:contain; margin:0; padding:0; list-style:none; }
+.beetol-inventory-grid li { display:grid; align-content:start; gap:5px; min-width:0; padding:9px; border:1px solid var(--beetol-border); border-radius:5px; background:var(--beetol-panel); overflow-wrap:anywhere; }
+.beetol-inventory-grid strong { font-size:11px; }
+.beetol-inventory-count { font-size:12px; color:var(--beetol-text); }
+.beetol-inventory-grid small { color:var(--beetol-muted); font-size:9px; }
+.beetol-inventory-pages { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; }
+.beetol-inventory-pages button { min-height:28px; border:1px solid var(--beetol-border); border-radius:4px; padding:4px 8px; background:var(--beetol-button); color:var(--beetol-text); font:inherit; cursor:pointer; }
+.beetol-inventory-pages button:disabled { opacity:.45; cursor:default; }
+
+.beetol-panel { max-width:calc(100vw - 20px); max-height:calc(100dvh - 20px); overflow-y:auto; overscroll-behavior:contain; }

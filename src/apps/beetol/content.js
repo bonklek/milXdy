@@ -7,11 +7,13 @@ import {
 } from "../../platform/overlay/panel-base";
 import { registerOverlayAppRoot } from "../../platform/overlay/app-layout";
 import { beetleHuntChargesFromUser, beetleHuntCooldownFromUser } from "./hunt-cooldown";
+import { claimTimer } from "./claim-timers";
+import { createBeetleInventoryPanel } from "./inventory-panel";
 import { createBeetolSdkServices } from "./sdk-services";
 
 function mountBeetolGame(context = {}) {
   const sdkServices = createBeetolSdkServices(context);
-  const ROOT_VERSION = '2026-10-07-native-game-access';
+  const ROOT_VERSION = '2026-10-25-inventory-claim-timers';
   const existingRoot = document.getElementById('beetol-hunter-root');
   if (existingRoot) {
     if (existingRoot.dataset.version === ROOT_VERSION) return;
@@ -51,6 +53,7 @@ function mountBeetolGame(context = {}) {
       settingsTheme: 'system',
     },
     user: null,
+    view: 'status',
     fetchedAt: 0,
     cooldowns: {
       catchBeetle: null,
@@ -128,10 +131,17 @@ function mountBeetolGame(context = {}) {
         <div id="beetol-signed-out" class="beetol-signed-out-msg">
           <span>Open the milXdy extension popup, then use Remilia connection &rarr; Connect/Reconnect.</span>
         </div>
+        <div class="beetol-view-tabs" role="tablist" aria-label="Beetle views">
+          <button id="beetol-status-tab" type="button" role="tab" aria-selected="true" aria-controls="beetol-status-view" tabindex="0">Status</button>
+          <button id="beetol-inventory-tab" type="button" role="tab" aria-selected="false" aria-controls="beetol-inventory-view" tabindex="-1">Inventory</button>
+        </div>
         <div id="beetol-read-only" class="beetol-read-only">
           <strong>Official read-only status</strong>
           <span>Actions run in RemiliaNET's visible Beetle game.</span>
+          <div id="beetol-status-view" role="tabpanel" aria-labelledby="beetol-status-tab">
           <div id="beetol-status-list" class="beetol-status-list" role="list" aria-label="Official Beetle action status"></div>
+          </div>
+          <div id="beetol-inventory-view" role="tabpanel" aria-labelledby="beetol-inventory-tab" hidden></div>
           <a id="beetol-native-game" class="beetol-native-game" href="https://www.remilia.net" target="_blank" rel="noopener noreferrer">Play Beetle on RemiliaNET</a>
         </div>
         <div id="beetol-footer" class="beetol-footer">
@@ -153,12 +163,32 @@ function mountBeetolGame(context = {}) {
     user: root.querySelector('#beetol-user'),
     signedOut: root.querySelector('#beetol-signed-out'),
     statusList: root.querySelector('#beetol-status-list'),
+    readTitle: root.querySelector('#beetol-read-only > strong'),
+    statusView: root.querySelector('#beetol-status-view'),
+    inventoryView: root.querySelector('#beetol-inventory-view'),
     nativeGame: root.querySelector('#beetol-native-game'),
     footer: root.querySelector('#beetol-footer'),
     message: root.querySelector('#beetol-message'),
     refresh: root.querySelector('#beetol-refresh'),
     minimize: root.querySelector('#beetol-minimize'),
   };
+
+  const inventoryPanel = createBeetleInventoryPanel(els.inventoryView);
+  const viewTabs = [...root.querySelectorAll('.beetol-view-tabs [role="tab"]')];
+  const selectView = view => {
+    state.view = view;
+    render();
+  };
+  for (const [index, tab] of viewTabs.entries()) {
+    tab.addEventListener('click', () => selectView(index === 0 ? 'status' : 'inventory'));
+    tab.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - index;
+      selectView(next === 0 ? 'status' : 'inventory');
+      viewTabs[next].focus();
+    });
+  }
 
   function clamp(value, min, max) {
     return Math.min(Math.max(value, min), max);
@@ -389,6 +419,7 @@ function mountBeetolGame(context = {}) {
 
   function firstFiniteNumber(values) {
     for (const value of values) {
+      if (value == null || value === '' || typeof value === 'boolean') continue;
       const number = Number(value);
       if (Number.isFinite(number)) return number;
     }
@@ -593,7 +624,16 @@ function mountBeetolGame(context = {}) {
     root.classList.toggle('beetol-signed-out', !state.signedIn);
     root.classList.toggle('beetol-loading', state.loading);
     els.signedOut.hidden = state.signedIn;
-    els.statusList.hidden = !state.signedIn;
+    els.statusList.hidden = false;
+    els.readTitle.textContent = state.view === 'inventory' ? 'Official inventory' : 'Official read-only status';
+    els.statusView.hidden = state.view !== 'status';
+    els.inventoryView.hidden = state.view !== 'inventory';
+    for (const [index, tab] of viewTabs.entries()) {
+      const selected = (index === 0 ? 'status' : 'inventory') === state.view;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    }
+    inventoryPanel.update(state.signedIn ? state.user : null, state.signedIn, state.loading);
     els.nativeGame.href = remiliaNetBeetleUrl(state.signedIn ? state.user : null);
     els.footer.hidden = !state.signedIn;
 
@@ -604,19 +644,25 @@ function mountBeetolGame(context = {}) {
       const name = state.user?.username || state.user?.name || state.user?.displayName || 'Signed in';
       els.user.textContent = name;
       els.next.textContent = 'Read only';
-      const cds = currentCooldowns();
-      els.statusList.innerHTML = STATUS_ITEMS.map(([key, label]) => {
-        const cd = cds[key];
-        const huntUnavailable = key === 'beetleHunt' && cd <= 0 && state.huntCharges <= 0;
-        const value = huntUnavailable ? 'Unavailable' : fmtMs(cd);
-        return `
-          <div class="beetol-status-row" role="listitem">
-            <span>${label}</span>
-            <strong>${value}</strong>
-          </div>
-        `;
-      }).join('');
     }
+    const cds = currentCooldowns();
+    const now = Date.now();
+    const user = state.signedIn ? state.user : null;
+    els.statusList.replaceChildren(...STATUS_ITEMS.filter(([key]) => state.signedIn || key === 'claimUBC' || key === 'catchBeetle').map(([key, label]) => {
+      const timer = key === 'claimUBC' || key === 'catchBeetle' ? claimTimer(user, key, now, state.fetchedAt) : null;
+      const cd = cds[key];
+      const huntUnavailable = key === 'beetleHunt' && cd <= 0 && state.huntCharges <= 0;
+      const row = document.createElement('div');
+      row.className = 'beetol-status-row'; row.setAttribute('role', 'listitem');
+      const caption = document.createElement('span'); caption.textContent = timer?.label || label;
+      const value = document.createElement('strong'); value.textContent = timer?.value || (cd === null ? 'Not provided' : huntUnavailable ? 'Unavailable' : fmtMs(cd));
+      row.append(caption, value);
+      if (timer) {
+        const detail = document.createElement('small'); detail.textContent = timer.detail; row.append(detail);
+        row.dataset.timerSource = timer.source;
+      }
+      return row;
+    }));
 
     els.message.textContent = state.message;
     els.message.className = state.messageKind ? `beetol-${state.messageKind}` : '';
@@ -659,7 +705,7 @@ function mountBeetolGame(context = {}) {
 
   async function refreshState(silent = false) {
     if (!lifecycleActive() || document.hidden) return;
-    if (!state.signedIn) return;
+    if (!state.signedIn || state.loading) return;
     state.loading = true;
     if (!silent) setMessage('Refreshing...');
     render();
@@ -679,6 +725,7 @@ function mountBeetolGame(context = {}) {
     }
     state.user = response.user;
     mergeCooldowns(response.user);
+    state.fetchedAt = response.fetchedAt || state.fetchedAt;
     if (!silent) setMessage('Updated.');
     render();
   }

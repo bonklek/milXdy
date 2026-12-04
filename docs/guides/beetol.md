@@ -22,6 +22,22 @@ Beetol adds the Beetol RemiStats game panel to the milXdy side rail.
 - Enable **Show Beetol status panel** when you want the hover panel.
 - Adjust **Beetol color** and **Beetol mode** for the panel style.
 
+## Inventory and claim timers
+
+Use **Status** for claim countdowns and **Inventory** to browse your connected
+account's items. Search by name or rarity, filter Beetles, Items or Tools, and
+page through the results. Quantities come from the inventory response; discovered
+cards without quantities are not assumed to be owned. Tool durability is shown
+when available. Refresh reloads the official inventory and cards; the panel also
+refreshes once per minute. Disconnecting clears the displayed inventory.
+
+Claim countdowns use cooldowns returned by `GET /api/v1/me/beetle` when available.
+When the API omits the cheese cooldown, **Next cheese reset** counts down to
+**5 p.m. Pacific** (`America/Los_Angeles`, including daylight saving time).
+That schedule is a reset estimate, not confirmation that an individual account
+can claim. Missing Beetle claim cooldowns display **Not provided** rather than
+an invented deadline. Countdown ticks are local and make no extra API requests.
+
 ## Temporary dual-auth holdover
 
 The milXdy connection powers official reads. Native Hunt, Claim, and Craft

@@ -28,7 +28,7 @@ describe("Beetol content auth custody", () => {
     expect(source).toContain("?cartridge=beetle");
     expect(source).toContain("encodeURIComponent(username)");
     expect(source).toContain("els.next.textContent = 'Read only'");
-    expect(source).toContain('class="beetol-status-row" role="listitem"');
+    expect(source).toContain("row.setAttribute('role', 'listitem')");
 
     expect(source).not.toContain('class="beetol-action');
     expect(source).not.toContain("data-action");
