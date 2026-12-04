@@ -84,9 +84,9 @@ export type AppReplyActionTemplate = {
   storageKey?: string;
   /** A bounded, host-rendered local text-list setting expanded into reply rows. */
   storageListKey?: string;
-  /** Reviewed eligibility only; requires separate persisted per-template user consent. */
+  /** Reviewed eligibility only; controlled by a separate per-template local toggle. */
   sendAfterInsert?: boolean;
-  /** Declared local, default-false toggle; manifest permission alone never sends. */
+  /** Declared local boolean toggle. Default-on is permitted only for fixed text. */
   sendAfterInsertStorageKey?: string;
 };
 export type AppReplyAction = {

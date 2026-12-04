@@ -243,14 +243,14 @@
     {
       "id": "tweet-composer-kit.sendAfterInsert.milady",
       "label": "Insert and send: milady",
-      "description": "Allow the milady template to submit immediately after you explicitly choose its Insert and send row. Off by default; turn off to insert text without posting.",
+      "description": "Send milady automatically when you choose its quick-reply button. On by default; turn off to insert text without posting.",
       "scope": "app",
       "location": "appsAndFeatures",
       "storage": {
         "area": "local",
         "key": "milxdy.local.tweet-composer-kit.sendAfterInsert.milady"
       },
-      "defaultValue": false,
+      "defaultValue": true,
       "control": {
         "type": "toggle"
       },
@@ -357,9 +357,9 @@
       "The https://cult.inc/* host permission is used only by the host-owned reviewed CULT/IN CheeseWorld adapter. Only after the user explicitly selects CHEESEWORLD, selects Captioned, activates Generate, and grants per-invocation host consent may the host transfer exactly one initiating-composer image of at most 10 MiB in PNG, JPEG, GIF, or WebP format."
     ],
     "dataNotes": [
-      "Stores enablement, up to 20 custom reply phrases and three independent default-off send-consent toggles in browser-local storage.",
+      "Stores enablement, up to 20 custom reply phrases and three independent send toggles (milady defaults on; remilio and Custom default off) in browser-local storage.",
       "The host-owned D action opens native X Drafts; this package cannot inspect X drafts.",
-      "The reviewed host contract expands validated local custom phrases into ephemeral reply rows. Default reply rows insert text only. Only after you separately enable Insert and send for a declared template and choose its visibly labeled row does the host verify exact insertion and submit once. The Custom setting covers all saved Custom phrases.",
+      "The reviewed host contract expands validated local custom phrases into ephemeral reply rows. Choosing milady inserts and sends by default. Remilio and Custom phrases insert text only unless their separate Insert and send setting is enabled. Each template respects a saved Off choice. The host verifies exact insertion and submits at most once after the chosen quick-reply action. The Custom setting covers all saved Custom phrases.",
       "This package does not access X's DOM or send posts itself; the plain Send a reply row opens X's native reply without submitting.",
       "Only after an explicit Milady, Remilio, Bonkler, or Kagami selection, an explicit Captioned or Random meme selection, and activation of Generate are the user-entered Top text and Bottom text captions transferred to that named reviewed maker. Random meme permits both caption fields to be empty; no empty-caption or maker fallback chooses a mode or destination. This package receives no draft or image bytes and cannot inspect X/maker DOM, tabs, or browser APIs. The package never posts.",
       "An explicit Search, Tags, or pagination click queries the reviewed Remibooru thumbnail gallery. On Tags click only, the host may derive up to five sanitized matching facet IDs from the initiating visible composer and immediately discards its raw text; this package receives no draft text or DOM. An explicit result click lets the host attach the recently returned sanitized Remibooru thumbnail to the initiating composer; it never posts and this package receives no extra URL or image bytes.",
@@ -375,7 +375,7 @@
       "The host-owned Remilia capability broker exposes only the declared public-profile operation and returns normalized results without credentials, authorization headers, cookies, direct authentication, or arbitrary fetch."
     ],
     "localStorageNotes": [
-      "Stores enablement, up to 20 local custom phrases, and three independent default-off send-consent toggles for milady, remilio, and all saved Custom phrases."
+      "Stores enablement, up to 20 local custom phrases, and three independent send toggles (milady defaults on; remilio and Custom default off) for milady, remilio, and all saved Custom phrases."
     ],
     "privacyLabels": [
       "local-only",
@@ -391,7 +391,7 @@
     "dataNotes": [
       "Custom reply phrases remain in declared browser-local storage, bounded to 20 entries of at most 280 characters.",
       "The host-owned D action opens native X Drafts; this package cannot inspect X drafts.",
-      "The reviewed host contract expands validated local custom phrases into ephemeral reply rows. Default reply rows insert text only. Only after you separately enable Insert and send for a declared template and choose its visibly labeled row does the host verify exact insertion and submit once. The Custom setting covers all saved Custom phrases.",
+      "The reviewed host contract expands validated local custom phrases into ephemeral reply rows. Choosing milady inserts and sends by default. Remilio and Custom phrases insert text only unless their separate Insert and send setting is enabled. Each template respects a saved Off choice. The host verifies exact insertion and submits at most once after the chosen quick-reply action. The Custom setting covers all saved Custom phrases.",
       "This package does not access X's DOM or send posts itself; the plain Send a reply row opens X's native reply without submitting.",
       "Only after an explicit Milady, Remilio, Bonkler, or Kagami selection, an explicit Captioned or Random meme selection, and activation of Generate are the user-entered Top text and Bottom text captions transferred to that named reviewed maker. Random meme permits both caption fields to be empty; no empty-caption or maker fallback chooses a mode or destination. This package receives no draft or image bytes and cannot inspect X/maker DOM, tabs, or browser APIs. The package never posts.",
       "An explicit Search, Tags, or pagination click queries the reviewed Remibooru thumbnail gallery. On Tags click only, the host may derive up to five sanitized matching facet IDs from the initiating visible composer and immediately discards its raw text; this package receives no draft text or DOM. An explicit result click lets the host attach the recently returned sanitized Remibooru thumbnail to the initiating composer; it never posts and this package receives no extra URL or image bytes.",
@@ -401,7 +401,7 @@
       "The reviewed Remilia public-profile capability accepts only an explicit username. The host retains OAuth credentials, authorization headers, and cookies; Post-Factory receives only a normalized result and has no URL, token, cookie, direct-authentication, or authenticated-fetch access."
     ],
     "localStorageNotes": [
-      "Stores enablement, up to 20 local custom phrases, and three independent default-off send-consent toggles for milady, remilio, and all saved Custom phrases."
+      "Stores enablement, up to 20 local custom phrases, and three independent send toggles (milady defaults on; remilio and Custom default off) for milady, remilio, and all saved Custom phrases."
     ],
     "remoteServices": [
       "The reviewed Remilia-maker adapter opens only after explicit maker and mode selection followed by Generate. The host validates the exact declared captioned or randomMeme mode before transferring bounded captions to the selected named maker; no maker or mode is defaulted.",

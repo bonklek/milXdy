@@ -2,7 +2,7 @@
 export async function runReplyConsentTrustCases({ copyLocalPackage, readManifest, writeManifest, runRejectedComposerCaseWithoutPlan }) {
   const cases = [
     { name: "missing", expected: "replyAction sendAfterInsert requires per-template persisted consent" },
-    { name: "default-true", expected: "replyAction send consent requires a declared local default-false toggle" },
+    { name: "invalid-default", expected: "replyAction send consent requires a declared local boolean toggle" },
     { name: "shared", expected: "replyAction send consent must be separate for each template" },
   ];
   for (const test of cases) {
@@ -13,7 +13,7 @@ export async function runReplyConsentTrustCases({ copyLocalPackage, readManifest
     if (test.name !== "missing") {
       template.sendAfterInsertStorageKey = key;
       manifest.storageKeys.local.push(key);
-      manifest.settings.push({ id: "dev-note.replySend", label: "Insert and send Hello", scope: "app", location: "appsAndFeatures", storage: { area: "local", key }, defaultValue: test.name === "default-true", control: { type: "toggle" }, reset: { behavior: "restoreDefault" } });
+      manifest.settings.push({ id: "dev-note.replySend", label: "Insert and send Hello", scope: "app", location: "appsAndFeatures", storage: { area: "local", key }, defaultValue: test.name === "invalid-default" ? "true" : false, control: { type: "toggle" }, reset: { behavior: "restoreDefault" } });
     }
     manifest.replyAction = { templates: test.name === "shared" ? [template, { ...template, id: "second", label: "Second", text: "second" }] : [template] };
     manifest.surfaces = [...new Set([...manifest.surfaces, "replyAction"])];

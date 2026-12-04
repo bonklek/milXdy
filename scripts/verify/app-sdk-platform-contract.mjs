@@ -120,8 +120,8 @@ function verifyComposerAndReplyContract({ requireIncludes, requireNotIncludes })
   requireIncludes(contentRuntime, "module.onReplyAction", "Reply-action UI must be rendered by the declaring package");
   requireIncludes(contentRuntime, "openNativeReply(button, text, options)", "Reply opening must use the guarded native invocation helper");
   requireIncludes(nativeReplyInsertion, "text && unrelatedVisibleComposer", "Preexisting visible composers must never receive a selected template");
-  requireIncludes(replyTemplatePolicy, "setting.defaultValue === false", "Reply send consent must default off");
-  requireIncludes(replyTemplatePolicy, "=== true", "Reply sending must require an exact stored boolean opt-in");
+  requireIncludes(replyTemplatePolicy, 'typeof template.text === "string"', "Default-on reply sending must be limited to fixed text");
+  requireIncludes(replyTemplatePolicy, "=== true", "Reply sending must use an exact boolean preference");
   requireIncludes(nativeReplyInsertion, "[contenteditable=\"true\"][data-testid^=\"tweetTextarea_\"]", "Reply insertion must target X's actual editable element, not an inherited editable wrapper");
   requireIncludes(nativeReplyInsertion, "if (normalizedText(editor.innerText || editor.textContent || \"\").trim()) return false;", "Reply insertion must fail closed rather than append to an existing native draft");
   requireIncludes(nativeReplyInsertion, "new ClipboardEvent(\"paste\"", "Reply insertion must update X's controlled editor through its text-transfer contract");

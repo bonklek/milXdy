@@ -63,7 +63,9 @@ export function onReplyAction({ panel, templates, selectTemplate, openNativeRepl
       replyIcon(iconPath),
       el("span", { className: "tweet-composer-kit__reply-copy" }, el("strong", { textContent: label })),
     );
-    button.addEventListener("click", async () => {
+    button.addEventListener("click", async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
       if (signal.aborted) return;
       buttons.forEach((entry) => { entry.disabled = true; });
       try {
@@ -93,6 +95,22 @@ export function onReplyAction({ panel, templates, selectTemplate, openNativeRepl
   }
   if (!menuTemplates.length) rows.append(el("p", { className: "tweet-composer-kit__empty", textContent: "No local quick replies are available." }));
   panel.replaceChildren(root);
+  {
+    let lastPlacement = 'below';
+    const syncOrder = () => {
+      const placement = panel.dataset.milxdyReplyPlacement || 'below';
+      if (placement === lastPlacement) return;
+      lastPlacement = placement;
+      const focused = rows.querySelector(':focus');
+      const ordered = placement === 'above' ? [...buttons].reverse() : buttons;
+      for (const button of ordered) rows.append(button);
+      if (buttons.includes(focused)) focused.focus({ preventScroll: true });
+    };
+    syncOrder();
+    const observer = new MutationObserver(syncOrder);
+    observer.observe(panel, { attributes: true, attributeFilter: ['data-milxdy-reply-placement'] });
+    signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+  }
   signal.addEventListener("abort", () => panel.replaceChildren(), { once: true });
 }
 

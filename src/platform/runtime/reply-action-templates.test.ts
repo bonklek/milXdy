@@ -38,3 +38,30 @@ describe("reply template send consent", () => {
     expect(rows.map(row => [row.id, row.text, row.sendAfterInsert])).toEqual([["first", "first", false], ["second", "second", false], ["custom.0", "a", true], ["custom.1", "b", true]]);
   });
 });
+
+it("uses the reviewed fixed-text default while respecting a saved Off and malformed values", () => {
+  const defaultsOn = settings.map(setting => setting.id === "first" ? { ...setting, defaultValue: true } : setting);
+  const defaults = replyTemplateStorageDefaults(templates, defaultsOn);
+  expect(defaults["first.consent"]).toBe(true);
+  expect(defaults["second.consent"]).toBe(false);
+  expect(defaults["custom.consent"]).toBe(false);
+  expect(resolveReplyTemplates(templates, defaultsOn, defaults).map(row => row.sendAfterInsert)).toEqual([true, false]);
+  expect(resolveReplyTemplates(templates, defaultsOn, {})[0].sendAfterInsert).toBe(true);
+  for (const saved of [false, null, "true", 1]) expect(resolveReplyTemplates(templates, defaultsOn, { "first.consent": saved })[0].sendAfterInsert).toBe(false);
+});
+
+it("does not permit a default-on setting to send mutable custom phrases", () => {
+  const defaultsOn = settings.map(setting => setting.id === "custom" ? { ...setting, defaultValue: true } : setting);
+  expect(resolveReplyTemplates(templates, defaultsOn, { phrases: ["custom"], "custom.consent": true }).every(row => !row.sendAfterInsert)).toBe(true);
+});
+
+it("ships milady as send-by-default without changing remilio or Custom defaults", async () => {
+  const { readFile } = await import('node:fs/promises');
+  const manifest = JSON.parse(await readFile('packages/maintainer/tweet-composer-kit/milxdy.app.json', 'utf8'));
+  const shippedTemplates = manifest.replyAction.templates;
+  const defaults = replyTemplateStorageDefaults(shippedTemplates, manifest.settings);
+  expect(resolveReplyTemplates(shippedTemplates, manifest.settings, defaults).map(row => [row.id, row.sendAfterInsert])).toEqual([['milady', true], ['remilio', false]]);
+  const key = shippedTemplates.find((row: AppReplyActionTemplate) => row.id === 'milady').sendAfterInsertStorageKey;
+  expect(resolveReplyTemplates(shippedTemplates, manifest.settings, { ...defaults, [key]: false })[0].sendAfterInsert).toBe(false);
+  expect(manifest.settings.find((setting: AppSettingDefinition) => setting.storage.key === key).reset.behavior).toBe('restoreDefault');
+});

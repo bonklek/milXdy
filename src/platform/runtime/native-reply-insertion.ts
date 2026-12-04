@@ -10,9 +10,15 @@ export function openNativeReply(button: HTMLElement, text = "", options: { sendA
   const unrelatedVisibleComposer = [...existingEditors].some((editor) => editor.offsetParent !== null);
   if (text && unrelatedVisibleComposer) return () => undefined;
   const cancel = text ? waitForReplyComposerText(text, { ...options, excludedEditors: existingEditors }) : () => undefined;
-  button.dataset.milxdyNativeReply = "true";
-  button.click();
-  return cancel;
+  // Finish the menu selection event before X opens its native dialog. Otherwise
+  // that same click can reach X's outside-click handler and close the dialog.
+  const timer = window.setTimeout(() => {
+    if (!button.isConnected) return;
+    button.dataset.milxdyNativeReply = "true";
+    try { button.click(); }
+    finally { delete button.dataset.milxdyNativeReply; }
+  }, 0);
+  return () => { window.clearTimeout(timer); cancel(); };
 }
 
 export function waitForReplyComposerText(text: string, { sendAfterInsert = false, excludedEditors = new Set<HTMLElement>() }: { sendAfterInsert?: boolean; excludedEditors?: ReadonlySet<HTMLElement> } = {}): () => void {

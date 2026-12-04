@@ -52,6 +52,7 @@ import {
   injectTweetScaffoldStyles,
 } from "./runtime-static-styles";
 import { resolveReplyActionPanelPosition } from "./reply-action-position";
+import { installReplyActionClickHost } from "./reply-action-click-host";
 import { syncLongPostStandardBoundaryCounters } from "./composer-standard-counter";
 import { dispatchAuthorizedBackgroundMessage } from "./background-message-dispatch";
 import { createPackageRemiliaCapabilityClient, type PackageRemiliaCapabilityClient } from "./remilia-capability-client";
@@ -1829,32 +1830,28 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
   let activeNativeReplyInsertionCancel: (() => void) | null = null;
   let activeReplyActionClose: (() => void) | null = null;
   let activeReplyActionButton: HTMLElement | null = null;
+  let replyActionRequest = 0;
 
   function installReplyActionHost(): void {
-    const onReplyClick = (event: MouseEvent) => {
-      const target = event.target;
-      const button = target instanceof Element ? target.closest<HTMLElement>('[data-testid="reply"]') : null;
-      if (!button) return;
-      if (button.dataset.milxdyNativeReply === "true") {
-        delete button.dataset.milxdyNativeReply;
-        return;
-      }
-      const apps = state.apps.filter((app) => state.enabledApps.has(app.id) && app.available !== false && app.replyAction);
-      if (apps.length === 0) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      // Reply is the invoker for this package panel. A second explicit click
-      // on that same X control is a toggle-off, rather than a close/reopen
-      // cycle that leaves the panel visibly unchanged.
-      if (activeReplyActionButton === button && activeReplyActionClose) {
-        activeReplyActionClose();
-        return;
-      }
-      void openReplyActionPanel(button, apps);
-    };
-    document.addEventListener("click", onReplyClick, true);
-    state.runtimeDisposables.add(() => document.removeEventListener("click", onReplyClick, true));
-    state.runtimeDisposables.add(() => { activeReplyActionClose?.(); activeNativeReplyInsertionCancel?.(); });
+    const apps = () => state.apps.filter((app) => state.enabledApps.has(app.id) && app.available !== false && app.replyAction);
+    for (const stale of document.querySelectorAll('.milxdy-reply-action-panel')) stale.remove();
+    const removeClickHost = installReplyActionClickHost({
+      ownerToken: composerActionBindingToken,
+      disposed: () => state.disposed,
+      canHandle: () => apps().length > 0,
+      fallback: triggerNativeReply,
+      report: (error) => recordRuntimeDiagnostic('replyAction.open', { error: errorMessage(error) }),
+      open: async (button) => {
+        // A second click on the invoker closes its existing menu.
+        if (activeReplyActionButton === button && activeReplyActionClose) {
+          activeReplyActionClose();
+          return;
+        }
+        await openReplyActionPanel(button, apps());
+      },
+    });
+    state.runtimeDisposables.add(removeClickHost);
+    state.runtimeDisposables.add(() => { replyActionRequest += 1; activeReplyActionClose?.(); activeNativeReplyInsertionCancel?.(); });
   }
 
   async function openReplyActionPanel(button: HTMLElement, apps: MilxdyAppManifest[]): Promise<void> {
@@ -1866,7 +1863,12 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
     }
     activeReplyActionClose?.();
     const app = apps[0];
-    const module = await loadApp(app, "replyAction");
+    // Opening awaits twice; a newer click, disposal or disable must win over this request.
+    const request = ++replyActionRequest;
+    const superseded = () => request !== replyActionRequest || state.disposed || !state.enabledApps.has(app.id)
+      || document.documentElement.dataset.milxdyReplyActionRuntime !== composerActionBindingToken;
+    const module = await (state.loading.get(app.id) || loadApp(app, "replyAction"));
+    if (superseded()) return;
     if (!module?.onReplyAction) {
       recordRuntimeDiagnostic(`replyAction.${app.id}`, { error: "Package declares replyAction but does not export onReplyAction" });
       triggerNativeReply(button);
@@ -1908,8 +1910,9 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
       event.stopImmediatePropagation();
       close();
     };
-    const storageDefaults = replyTemplateStorageDefaults(app.replyAction?.templates || []);
+    const storageDefaults = replyTemplateStorageDefaults(app.replyAction?.templates || [], app.settings || []);
     const stored = Object.keys(storageDefaults).length > 0 ? await safeLocalGet(storageDefaults) : null;
+    if (superseded()) return;
     const templates = resolveReplyTemplates(app.replyAction?.templates || [], app.settings || [], stored);
     document.body.append(panel);
     positionReplyActionPanel();
@@ -1957,10 +1960,16 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
           recordRuntimeDiagnostic(`replyAction.${app.id}`, { template: id, updatedAt: Date.now() });
         },
       }));
-      surface.querySelector<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")?.focus();
+      if (controller.signal.aborted || superseded()) return;
+      const initialControl = surface.querySelector<HTMLElement>("button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])");
+      if (!initialControl) throw new Error('Reply menu rendered no usable actions');
+      positionReplyActionPanel();
+      initialControl.focus({ preventScroll: true });
     } catch (error) {
+      const cancelled = controller.signal.aborted || superseded();
       close();
       recordRuntimeDiagnostic(`replyAction.${app.id}`, { error: errorMessage(error) });
+      if (!cancelled && button.isConnected) triggerNativeReply(button);
     }
   }
 
@@ -1976,7 +1985,8 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
         }, 0);
       const position = resolveReplyActionPanelPosition({
         anchor: rect,
-        panelWidth: panel.getBoundingClientRect().width,
+        panelWidth: panel.offsetWidth,
+        panelHeight: panel.offsetHeight,
         viewportWidth: window.innerWidth,
         viewportHeight: window.innerHeight,
         stickyHeaderBottom,
@@ -1989,7 +1999,11 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
       panel.style.top = `${position.top}px`;
       panel.style.visibility = position.hidden ? "hidden" : "visible";
       panel.setAttribute("aria-hidden", String(position.hidden));
-      panel.style.maxHeight = `${position.maxHeight}px`;
+      panel.dataset.milxdyReplyPlacement = position.placement;
+      const surface = panel.shadowRoot?.querySelector<HTMLElement>(".milxdy-reply-action-surface");
+      if (surface) surface.dataset.milxdyReplyPlacement = position.placement;
+      panel.style.transformOrigin = "top left";
+      panel.style.transform = `scale(${position.scale})`;
   }
 
   function triggerNativeReply(button: HTMLElement, text = "", options: { sendAfterInsert?: boolean } = {}): void {
@@ -3310,24 +3324,25 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
         edit.value = item;
         edit.maxLength = Number(control.dataset.maxLength) || 280;
         edit.addEventListener("change", () => {
+          // The edited input is already in the DOM, so the filtered list includes it without index math.
           const values = textListValues(control);
-          values[index] = edit.value.trim();
-          setGeneratedControlValue(control, values.filter(Boolean));
-          void writeManifestSettingValueFromControl(control, values.filter(Boolean));
+          setGeneratedControlValue(control, values);
+          void writeManifestSettingValueFromControl(control, values);
         });
         const remove = document.createElement("button");
         remove.type = "button";
         remove.textContent = "Remove";
         remove.addEventListener("click", () => {
-          const values = textListValues(control).filter((_, current) => current !== index);
+          const values = textListValues(control, true).filter((item, current) => current !== index && item);
           setGeneratedControlValue(control, values);
           void writeManifestSettingValueFromControl(control, values);
         });
         const move = (delta: -1 | 1) => {
-          const values = textListValues(control);
+          const rows = textListValues(control, true);
           const next = index + delta;
-          if (next < 0 || next >= values.length) return;
-          [values[index], values[next]] = [values[next], values[index]];
+          if (next < 0 || next >= rows.length) return;
+          [rows[index], rows[next]] = [rows[next], rows[index]];
+          const values = rows.filter(Boolean);
           setGeneratedControlValue(control, values);
           void writeManifestSettingValueFromControl(control, values);
         };
@@ -3373,10 +3388,11 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
     return normalizeSettingUiValue(setting.defaultValue);
   }
 
-  function textListValues(control: HTMLElement): string[] {
+  // Row handlers pass keepEmpty so values stay aligned with row indices; filter before persisting.
+  function textListValues(control: HTMLElement, keepEmpty = false): string[] {
     return Array.from(control.querySelectorAll<HTMLInputElement>(".milxdy-app-hub-generated-text-list-items input"))
       .map((input) => input.value.trim())
-      .filter(Boolean)
+      .filter((item) => keepEmpty || item)
       .slice(0, Number(control.dataset.maxItems) || 0);
   }
 

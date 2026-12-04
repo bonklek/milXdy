@@ -1,4 +1,4 @@
-/** A reviewed manifest can permit sending, but only distinct default-off settings grant user consent. */
+/** Send behavior requires a distinct local toggle; default-on is limited to fixed reply text. */
 export function verifyReplySendConsent(id, manifest, templates, errors) {
   const consentKeys = new Set();
   for (const template of templates) {
@@ -7,8 +7,8 @@ export function verifyReplySendConsent(id, manifest, templates, errors) {
       const key = template.sendAfterInsertStorageKey;
       if (consentKeys.has(key)) errors.push(`${id}: replyAction send consent must be separate for each template`);
       consentKeys.add(key);
-      const setting = manifest.settings?.find((candidate) => candidate.storage?.key === key && candidate.storage?.area === "local" && !candidate.storage?.property && candidate.control?.type === "toggle" && candidate.defaultValue === false);
-      if (typeof key !== "string" || !manifest.storageKeys?.local?.includes(key) || !setting) errors.push(`${id}: replyAction send consent requires a declared local default-false toggle`);
+      const setting = manifest.settings?.find((candidate) => candidate.storage?.key === key && candidate.storage?.area === "local" && !candidate.storage?.property && candidate.control?.type === "toggle" && typeof candidate.defaultValue === "boolean" && (candidate.defaultValue === false || typeof template.text === "string"));
+      if (typeof key !== "string" || !manifest.storageKeys?.local?.includes(key) || !setting) errors.push(`${id}: replyAction send consent requires a declared local boolean toggle; default-on requires fixed text`);
     }
     if (template.sendAfterInsert === true && !template.sendAfterInsertStorageKey) errors.push(`${id}: replyAction sendAfterInsert requires per-template persisted consent`);
   }

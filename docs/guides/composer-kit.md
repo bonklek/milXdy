@@ -13,8 +13,9 @@ the catalog's local Prepare/Apply workflow.
 
 - Click the Post-Factory reply control below a post to open the compact quick-reply panel.
 - **reply** opens X's native reply composer without inserting or sending text.
-- **milady**, **remilio**, and saved Custom phrases only type the selected text by default. Review and submit it with X’s normal controls.
-- To enable immediate sending, open **Apps & Features → Post-Factory** and separately enable **Insert and send** for the desired template. The Custom toggle covers all saved Custom phrases. Turn the setting off to return to type-only.
+- **milady** inserts and sends automatically by default. A saved Off choice is respected.
+- **remilio** and saved Custom phrases only type the selected text by default. Review and submit them with X’s normal controls.
+- To change automatic sending, open **Apps & Features → Post-Factory** and change **Insert and send** for the desired template. The Custom toggle covers all saved Custom phrases. Turn the setting off to return to type-only.
 - The host inserts at most once and sends at most once only after verifying the exact selected text in the newly opened reply dialog. Existing drafts or other open reply composers are left untouched; a changed phrase, revoked consent, or mismatch prevents sending. Quick replies never automatically Like a post.
 - Use the **D** composer action to open X's native Drafts. Post-Factory does not keep a separate local draft shelf and cannot inspect draft contents.
 - Escape, clicking outside, or clicking the invoking control again closes the panel and returns focus through the host lifecycle.

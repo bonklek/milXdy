@@ -5,8 +5,8 @@
       "id": "tweet-composer-kit",
       "sourceType": "folder",
       "root": "packages/maintainer/tweet-composer-kit",
-      "packageSha256": "37061f80c7eb40db531f70bdce08bce582390d4358bcd65b6a11e640f5af0d41",
-      "manifestSha256": "0437684e2f933d75cd3dbad100729c979a58fea3394015e56078d0e7a789fda9",
+      "packageSha256": "1ae29eb43f085a8b558c5c0605ade311c36d782df388a2d51e262fa822367e9a",
+      "manifestSha256": "60696e4e669a6f359d89cb545ce614b5ac005be90385d8000a513914f416ef15",
       "reason": "Maintainer-approved default-on reviewed Post-Factory composition; package consent and all existing privilege gates remain required.",
       "allowedStagedRootSuffixes": [
         "catalog/tweet-composer-kit",
