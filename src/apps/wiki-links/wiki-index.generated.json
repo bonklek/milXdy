@@ -4405,8 +4405,10 @@
   },
   {
     "label": "Rust",
-    "title": "Rust",
-    "url": "https://wiki.remilia.org/Rust",
+    "title": "Rust (Remilio background)",
+    "url": "https://wiki.remilia.org/Rust_(Remilio_background)",
+    "requiresContext": ["remilio", "trait", "background", "call of duty", "modern warfare"],
+    "blockContext": ["programming", "memory management", "compiler", "ginux"],
     "source": "generated"
   },
   {

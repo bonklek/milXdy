@@ -1,7 +1,7 @@
 import type { PreviewData, Settings } from "./types";
 
 const API = "https://wiki.remilia.org/api.php";
-const CACHE_PREFIX = "remiliaWikiHyperlink.preview.";
+const CACHE_PREFIX = "remiliaWikiHyperlink.preview.v2.";
 const CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 14;
 const HOVER_DELAY_MS = 250;
 
@@ -108,7 +108,10 @@ function hidePreviewSoon(): void {
     window.clearTimeout(hoverTimer);
     hoverTimer = null;
   }
+  const leaving = activeLink;
   window.setTimeout(() => {
+    // A newer hover owns the preview; hiding now would cancel it.
+    if (activeLink !== leaving) return;
     if (!activeCard?.matches(":hover")) hidePreview();
   }, 120);
 }
@@ -136,11 +139,11 @@ async function showPreview(link: HTMLAnchorElement): Promise<void> {
   positionPreview(activeCard, link);
 }
 
-async function getPreview(title: string, fallbackUrl: string): Promise<PreviewData> {
+export async function getPreview(title: string, fallbackUrl: string): Promise<PreviewData> {
   const cacheKey = `${CACHE_PREFIX}${fallbackUrl}`;
   const cached = await chrome.storage.local.get(cacheKey);
   const value = cached[cacheKey] as PreviewData | undefined;
-  if (value && Date.now() - value.cachedAt < CACHE_TTL_MS) return value;
+  if (value && (value.thumbnail || (value.extract && value.extract !== "Open this Remilia Wiki article for more context.")) && Date.now() - value.cachedAt < CACHE_TTL_MS) return value;
 
   const fragment = extractFragment(fallbackUrl);
   if (fragment) {
@@ -170,23 +173,46 @@ async function getPreview(title: string, fallbackUrl: string): Promise<PreviewDa
     if (!response.ok) throw new Error(`Preview fetch failed: ${response.status}`);
     const data = await response.json() as MediaWikiPreviewResponse;
     const page = Object.values(data.query?.pages ?? {})[0];
+    if (!page || "missing" in page) return { title, extract: "This article is no longer available on Remilia Wiki.", url: fallbackUrl, cachedAt: Date.now() };
+    const parsed = !cleanExtract(page.extract) ? await getArticlePreview(page.title || title) : null;
     const preview: PreviewData = {
-      title: page?.title || title,
-      extract: cleanExtract(page?.extract) || "Open this Remilia Wiki article for more context.",
+      title: page.title || title,
+      extract: cleanExtract(page.extract) || parsed?.extract || "Article preview unavailable. Open the article to read it.",
       url: page?.fullurl || fallbackUrl,
-      thumbnail: page?.thumbnail?.source,
+      thumbnail: page.thumbnail?.source || parsed?.thumbnail,
       cachedAt: Date.now(),
     };
-    await chrome.storage.local.set({ [cacheKey]: preview });
+    if (page.extract || parsed?.extract || preview.thumbnail) await chrome.storage.local.set({ [cacheKey]: preview });
     return preview;
   } catch {
     return {
       title,
-      extract: "Open this Remilia Wiki article for more context.",
+      extract: "Could not load the preview. Open the article or try again.",
       url: fallbackUrl,
       cachedAt: Date.now(),
     };
   }
+}
+
+async function getArticlePreview(title: string): Promise<{ extract: string; thumbnail?: string } | null> {
+  try {
+    const url = new URL(API);
+    url.search = new URLSearchParams({ action: "parse", format: "json", origin: "*", page: title, prop: "text", section: "0", redirects: "1" }).toString();
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const data = await response.json() as MediaWikiSectionTextResponse;
+    const template = document.createElement("template");
+    template.innerHTML = data.parse?.text?.["*"] || "";
+    const image = template.content.querySelector<HTMLImageElement>('.infobox img, figure img, .thumb img, img');
+    let thumbnail: string | undefined;
+    if (image?.getAttribute("src")) {
+      const imageUrl = new URL(image.getAttribute("src")!, API);
+      if (imageUrl.protocol === "https:" && imageUrl.hostname === "wiki.remilia.org") thumbnail = imageUrl.href;
+    }
+    for (const item of template.content.querySelectorAll('script, style, table, .infobox, .mw-editsection, sup.reference, .navbox')) item.remove();
+    const paragraphs = Array.from(template.content.querySelectorAll('p')).map(p => cleanExtract(p.textContent || "")).filter(Boolean);
+    return { extract: (paragraphs.join(" ") || cleanExtract(template.content.textContent || "")).slice(0, 520), thumbnail };
+  } catch { return null; }
 }
 
 async function getSectionPreview(title: string, fallbackUrl: string, fragment: string): Promise<PreviewData | null> {

@@ -336,7 +336,7 @@ function normalizeBlockText(value: string): string {
 }
 
 function handleParentMessage(event: MessageEvent): void {
-  if (event.source !== window.parent || !isWikiParentMessage(event.data)) return;
+  if (event.source !== window.parent || !["https://x.com", "https://twitter.com"].includes(event.origin) || !isWikiParentMessage(event.data)) return;
   if (event.data.type === "wikiSidebar:theme") {
     applySidebarTheme(event.data);
     return;
