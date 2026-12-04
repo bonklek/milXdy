@@ -988,7 +988,7 @@ describe("Remilia migration and scope boundaries", () => {
     expect(refreshes).toBe(1);
   });
 
-  it("keeps identity login usable without optional feature scopes and performs bearer /me in the background", async () => {
+  it.each(["openid", undefined])("keeps identity login usable with token response scope %s", async (scope) => {
     installChrome();
     let authorizationUrl = "";
     vi.mocked(chrome.identity.launchWebAuthFlow).mockImplementation(async ({ url }) => {
@@ -1003,7 +1003,7 @@ describe("Remilia migration and scope boundaries", () => {
         return jsonResponse({ user: { username: "fixture", displayName: "Fixture" }, achievementContext: {}, viewerContext: {}, isAuthenticated: true, isOwnProfile: true });
       }
       const response = await provider(input, init);
-      if (String(input) === TOKEN_ENDPOINT) return jsonResponse({ ...await response.json(), scope: "openid" });
+      if (String(input) === TOKEN_ENDPOINT) return jsonResponse({ ...await response.json(), scope });
       return response;
     });
     vi.stubGlobal("fetch", fetchMock);

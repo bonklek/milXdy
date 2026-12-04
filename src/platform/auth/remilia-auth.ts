@@ -333,6 +333,8 @@ async function performInteractiveLogin(generation: number, signal: AbortSignal):
       redirect_uri: redirectUri,
       code_verifier: verifier,
     }, signal);
+    // OAuth allows the token response to omit scope when it matches the request.
+    if (tokenResponse.scope === undefined) tokenResponse.scope = OIDC_SCOPE;
     const credentials = await credentialsFromTokenResponse(tokenResponse, discovery, nonce);
     stage = "custody";
     throwIfInvalidated(generation, signal);
