@@ -56,7 +56,7 @@ npm run build:profiles
 
 Then load `dist/chromium` from `chrome://extensions`, or load `dist/firefox/manifest.json` from Firefox or Waterfox 140 or newer's temporary add-on screen.
 
-Important: keep the same loaded extension folder when updating. Removing the extension or loading a different folder can reset local settings, Maxxer stats, and diagnostics. Reloading or updating clears the milXdy Remilia connection and requires an explicit reconnect; the RemiliaNET website sign-in is separate.
+**Upgrading from 0.2.4?** [Check the extension ID before replacing any files](docs/getting-started/INSTALL_AND_UPDATE.md#before-upgrading-chromium-from-024). Chromium stores settings separately for different IDs. Keep your old installation until you have checked the new one.
 
 ## Documentation
 

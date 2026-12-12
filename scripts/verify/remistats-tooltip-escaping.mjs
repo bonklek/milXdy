@@ -1,3 +1,4 @@
+import { cleanUsername, cleanRemiliaUsername } from "../../src/apps/remistats/poke-identity.ts";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
@@ -9,15 +10,13 @@ assertIncludes(source, "const followerLabel = formatMetric(scoreData.followers);
 assertIncludes(source, "<span>${followerLabel} friends</span>", "RemiStats tooltip footer must render the normalized follower label");
 assertNotIncludes(source, "scoreData.followers?.toLocaleString()", "RemiStats tooltip must not call toLocaleString on remote follower values");
 
-const context = {};
+const context = { cleanUsername, cleanRemiliaUsername };
 vm.createContext(context);
 vm.runInContext([
   functionDeclaration("escapeHtml"),
   functionDeclaration("finiteNumber"),
   functionDeclaration("nonNegativeNumber"),
   functionDeclaration("formatMetric"),
-  functionDeclaration("cleanUsername"),
-  functionDeclaration("cleanRemiliaUsername"),
   functionDeclaration("transformApiResponse"),
   "globalThis.transformApiResponse = transformApiResponse;",
 ].join("\n"), context);

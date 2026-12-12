@@ -2,6 +2,24 @@
 
 milXdy is currently distributed as a GitHub beta for local browser testing. It is not packaged through the Chrome Web Store or Firefox Add-ons.
 
+## Before upgrading Chromium from 0.2.4
+
+Check the ID on the old card in `chrome://extensions` with Developer mode on.
+The registered 0.2.5 ID is `idlmhjcedjkmbkndigbiobfjadhlmgki`. If the ID
+differs, Chrome treats this as a different extension even in the same folder.
+
+1. Use **Export pack** in the old extension. This transfers appearance and
+   performance settings only. Record other preferences separately. Local stats,
+   diagnostics and account data stay with the old extension.
+2. Disable the old card and keep its folder intact. Extract 0.2.5 into a new
+   permanent folder and load it unpacked. Keep only one version enabled.
+3. Choose **Import settings pack** in the new appearance settings, review
+   the changes, then reconnect Remilia if desired.
+4. To return to the old installation, disable the new card and re-enable
+   the old one. Removing the old card can delete its stored data.
+
+If the ID already matches, follow [Safe manual updates](#safe-manual-updates).
+
 ## Install From A GitHub Release
 
 The 0.2.5 archives are available from the [0.2.5 release](https://github.com/bonklek/milXdy/releases/tag/v0.2.5).
@@ -92,7 +110,8 @@ temporary add-on screen for Firefox compatibility testing.
 
 Manual installs do not auto-update by themselves. The Suite tab checks the latest normal GitHub release and shows an update notice when the release tag is newer than the installed manifest version. Draft releases and prereleases are ignored on this normal update channel.
 
-When an update is available:
+For Chromium, [check the extension ID first](#before-upgrading-chromium-from-024).
+Use the following steps only when the ID stays the same.
 
 1. Click **Download** in the Suite tab, or download the latest release archive from GitHub. The popup prefers the archive matching the installed browser target.
 2. Optional: use **LLM** after copying **Steps** if you want the checklist opened in your configured assistant target. The steps are still copied to the clipboard so you can paste them manually if the site or desktop app blocks automatic paste.
@@ -102,8 +121,8 @@ When an update is available:
 6. Click **Reload** in the milXdy popup or reload the existing extension card.
 7. Refresh open X/Twitter tabs.
 
-Keeping the same loaded folder preserves persistent extension storage, including
-settings, Maxxer stats, and diagnostics. Remilia credentials use trusted session
+Keeping the same Chromium extension ID and loaded folder preserves persistent
+extension storage, including settings, Maxxer stats, and diagnostics. Remilia credentials use trusted session
 storage and end when the extension reloads or updates, so reconnect from the
 popup if needed. Removing the extension, loading a different folder, or
 clearing extension storage can reset local data. After updating from 0.2.4 or

@@ -4,6 +4,16 @@ This release adds full-page settings, Remilia Login and new reading and
 sharing tools. If you installed the October experimental prerelease, update
 manually. Both builds report version 0.2.5.
 
+## Before upgrading from 0.2.4
+
+**Check the Chromium extension ID before replacing files.** If it differs
+from `idlmhjcedjkmbkndigbiobfjadhlmgki`, use **Export pack** for appearance
+and performance settings. Disable the old card, keep its folder intact, and
+load 0.2.5 from a separate folder. Local stats and other settings stay with
+the old ID. [Follow the upgrade steps](https://github.com/bonklek/milXdy/blob/v0.2.5/docs/getting-started/INSTALL_AND_UPDATE.md#before-upgrading-chromium-from-024).
+
+If the ID matches, update the existing folder and reload the extension.
+
 ## Downloads
 
 - **Chrome, Brave, and Edge:** download `milXdy-0.2.5-chromium.zip`, extract it,
@@ -12,9 +22,6 @@ manually. Both builds report version 0.2.5.
   loading. Authenticated Remilia Login is available in the Chromium build;
   Firefox supports public and non-authenticated features.
 - Verify downloads against `milXdy-0.2.5-checksums.sha256`.
-
-Update the existing milXdy extension in place. The Chromium build retains the
-registered extension identity and login callback; there is no separate beta build.
 
 ## What changed
 
