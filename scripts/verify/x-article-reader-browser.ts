@@ -45,8 +45,7 @@ async function run(): Promise<void> {
     check(index >= 0, `Speech contains target ${word}`);
     active.dispatchEvent(new SpeechSynthesisEvent("boundary", { utterance: active, charIndex: index, charLength: word.length, elapsedTime: 0.1 }));
   }
-  boundary('trailing');
-  check(article.querySelector('[data-post-reading-current-word="true"]')?.textContent === 'trailing', "Native boundary paints exact word after excluded URL and CSS-hidden text");
+  verifyInitialHighlights(article, boundary);
   await area.set({ includeHyperlinks: true }); await wait(30);
   boundary('trailing');
   check(article.querySelector('[data-post-reading-current-word="true"]')?.textContent === 'trailing', "Changing link preference mid-play preserves current spoken-text mapping");
@@ -103,4 +102,11 @@ function createArticle() {
   article.innerHTML=`<header class="author"><div class="author-name" data-testid="User-Name"><a href="/fixture"><span>Fixture author</span></a></div><div class="native-controls"><button aria-label="Grok actions">G</button><button data-testid="caret" aria-label="More">…</button></div></header><article data-testid="tweet" id="embed"><span data-milxdy-tweet-slot="post-reading-header-action"><button data-post-reading-button="true">Embedded reader</button></span><button data-testid="caret">Embedded overflow</button></article><div class="hero" aria-label="Synthetic hero image"></div><h1 data-testid="twitter-article-title">Synthetic article title</h1><div class="actions" role="group"><button data-testid="reply">Reply</button><button data-testid="like">Like</button><button>Share</button></div><div data-testid="twitterArticleRichTextView"><div data-testid="longformRichTextComponent"><div><p id="first">First <span class="css-hidden">private hidden duplicate</span><span style="display:none">inline hidden</span><span class="css-invisible">invisible text</span><strong>bold</strong> paragraph with <a href="https://example.invalid/">https://example.invalid/</a> trailing words.</p><p id="second">Second     paragraph with <em>inline formatting</em> and a final sentence.</p><p id="third">Repeated sentence.</p><p id="fourth">Repeated sentence.</p></div></div></div>`;
   document.body.append(article);
   return article;
+}
+
+function verifyInitialHighlights(article: HTMLElement, boundary: (word: string) => void): void {
+  boundary('"Synthetic');
+  check(article.querySelector('[data-post-reading-current-word="true"]')?.textContent === 'Synthetic', "Opening quote boundary paints the first article title word");
+  boundary('trailing');
+  check(article.querySelector('[data-post-reading-current-word="true"]')?.textContent === 'trailing', "Native boundary paints exact word after excluded URL and CSS-hidden text");
 }

@@ -10,6 +10,36 @@ const stateAt = (charIndex: number | null): HighlightProgressState => ({
 });
 
 describe("HighlightProgressClock", () => {
+  it("waits through author narration and maps a quoted title boundary to its first word", () => {
+    const clock = new HighlightProgressClock();
+    const text = 'River Notes said "The morning ferry"';
+    const first = text.indexOf("The");
+    const resolve = (index: number | null, now: number) =>
+      clock.resolveIndex({ ...stateAt(index), text }, now, 30, text.length, first);
+    expect(resolve(null, 0)).toBeNull();
+    expect(resolve(null, 1200)).toBeNull();
+    expect(resolve(0, 1300)).toBe(0);
+    expect(resolve(0, 2100)).toBe(0);
+    expect(resolve(first - 1, 2200)).toBe(first);
+    expect(resolve(first + 4, 2300)).toBe(first + 4);
+  });
+
+  it("reanchors on the first native word even when priming already set offset zero", () => {
+    const clock = new HighlightProgressClock();
+    const primed = { ...stateAt(0), hasSyncedBoundaries: false };
+    clock.observe(primed, 0);
+    expect(clock.resolveIndex(primed, 3500, 15, 100, 18)).toBe(0);
+    expect(clock.resolveIndex(stateAt(0), 3600, 15, 100, 18)).toBe(0);
+    expect(clock.resolveIndex(stateAt(6), 3800, 15, 100, 18)).toBe(6);
+  });
+
+  it("falls back to estimation when author narration never emits boundaries", () => {
+    const clock = new HighlightProgressClock();
+    const state = { ...stateAt(null), hasSyncedBoundaries: false };
+    clock.observe(state, 0);
+    expect(clock.resolveIndex(state, 2500, 10, 100, 18)).toBe(25);
+  });
+
   it("keeps fresh native boundaries authoritative", () => {
     const clock = new HighlightProgressClock();
     clock.observe(stateAt(12), 100);

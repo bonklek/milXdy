@@ -13,7 +13,7 @@ import { findBodyRange, findOcrSpeechRanges, type OcrSpeechRange } from "./spoke
 import { cleanText, extractReadableArticleBlock, extractReadablePost, formatReadablePost, isNonReadableTweetTextArtifact, isReadableHyperlink } from "./extractText";
 import { configurePostReadingAssetResolver, postReadingAssetUrl } from "./assetUrl";
 import { configureFullQuoteRuntimeMessage, fetchEmbeddedQuote, fetchFullQuote, getLastEmbeddedQuoteDiagnostic, type FullQuoteFetchResult } from "./fullQuote";
-import { TextHighlightEngine, estimateHighlightTokenCount as estimateSharedHighlightTokenCount } from "./highlightEngine";
+import { TextHighlightEngine, estimateHighlightTokenCount } from "./highlightEngine";
 import { isSmoothHighlightDiscontinuity, resolveContinuousHighlightMode } from "./highlightPolicy";
 import { HighlightProgressClock } from "./highlightProgress";
 import { icon } from "./icons";
@@ -72,9 +72,6 @@ let lastChunkIndex: number | null = null;
 let calibratedCharsPerSecond = 13;
 let activeWordToken: HTMLElement | null = null;
 let estimatedHighlightTimer: number | null = null;
-let estimatedHighlightKey = "";
-let estimatedHighlightStartedAt = 0;
-let estimatedHighlightPausedAt: number | null = null;
 const highlightProgressClock = new HighlightProgressClock();
 let highlightWorkGeneration = 0;
 let deferNextIdleHighlightCleanup = false;
@@ -1753,6 +1750,7 @@ function updateTweetHighlight(state: HighlightSpeechState): void {
     return;
   }
   if (!target) {
+    paintCurrentWord(null);
     recordHighlightPaintDiagnostic("no-active-target", state, null, null, null, null, null, settings.bodyHighlightMode, absoluteIndex);
     return;
   }
@@ -1760,8 +1758,7 @@ function updateTweetHighlight(state: HighlightSpeechState): void {
   activateHighlightTarget(target);
   const body = target.body;
   const relativeIndex = absoluteIndex - target.start;
-  const configuredHighlightMode = effectiveHighlightMode(target);
-  const highlightMode = configuredHighlightMode;
+  const highlightMode = effectiveHighlightMode(target);
 
   if (highlightMode !== "smooth") {
     if (!canTokenizeHighlightTarget(target, highlightMode)) {
@@ -1834,32 +1831,7 @@ function clearEstimatedHighlightLoop(): void {
     window.clearTimeout(estimatedHighlightTimer);
     estimatedHighlightTimer = null;
   }
-  estimatedHighlightKey = "";
-  estimatedHighlightStartedAt = 0;
-  estimatedHighlightPausedAt = null;
   highlightProgressClock.reset();
-}
-
-function estimateUnsyncedHighlightIndex(state: HighlightSpeechState): number | null {
-  if (state.chunkStart === null) return null;
-  if (state.hasSyncedBoundaries) return state.chunkStart;
-  const key = `${state.chunkIndex}:${state.chunkStart}:${state.chunkCount}`;
-  const now = performance.now();
-  if (estimatedHighlightKey !== key) {
-    estimatedHighlightKey = key;
-    estimatedHighlightStartedAt = now;
-    estimatedHighlightPausedAt = null;
-  }
-  if (state.status === "paused") {
-    estimatedHighlightPausedAt ??= now;
-  } else if (estimatedHighlightPausedAt !== null) {
-    estimatedHighlightStartedAt += now - estimatedHighlightPausedAt;
-    estimatedHighlightPausedAt = null;
-  }
-  const elapsedSeconds = Math.max(0, ((estimatedHighlightPausedAt ?? now) - estimatedHighlightStartedAt) / 1000);
-  const estimatedOffset = Math.round(elapsedSeconds * Math.max(4, calibratedCharsPerSecond));
-  const chunkEnd = findEstimatedChunkEnd(state.text || "", state.chunkStart);
-  return Math.min(chunkEnd, state.chunkStart + estimatedOffset);
 }
 
 function findEstimatedChunkEnd(text: string, chunkStart: number): number {
@@ -1908,7 +1880,8 @@ function currentSpeechAbsoluteIndex(state: HighlightSpeechState): number | null 
     performance.now(),
     calibratedCharsPerSecond,
     findEstimatedChunkEnd(state.text || "", state.chunkStart),
-  ) ?? estimateUnsyncedHighlightIndex(state) ?? state.chunkStart;
+    currentHighlightTargets[0]?.start,
+  );
 }
 
 function cachedHighlightTokenEstimate(target: HighlightTarget): number {
@@ -2604,11 +2577,10 @@ function resetBoundaryCalibration(): void {
   highlightEngine.resetSmoothTracking();
 }
 
-function estimateHighlightTokenCount(text: string): number {
-  return estimateSharedHighlightTokenCount(text);
-}
-
 function setupReaderWindowListeners(addDisposable: (dispose: () => void) => void): void {
+  const resize = () => player.applyFrameLayout();
+  window.addEventListener("resize", resize);
+  addDisposable(() => window.removeEventListener("resize", resize));
   const scrollListener = () => {
     userScrolledAt = Date.now();
   };

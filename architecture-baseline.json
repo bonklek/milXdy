@@ -18,7 +18,7 @@
     "src/apps/milady-maxxer/styles.ts": 1916,
     "src/apps/miladychan-portal/content.ts": 854,
     "src/apps/music/content.ts": 3137,
-    "src/apps/post-reading/content.ts": 2436,
+    "src/apps/post-reading/content.ts": 2410,
     "src/apps/post-reading/player.ts": 777,
     "src/apps/reminet-chat/content.ts": 2622,
     "src/apps/remistats/content.js": 2359,
@@ -187,7 +187,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2436
+      "maximumLogicalLines": 2410
     },
     {
       "id": "existing-emergency-src-apps-reminet-chat-content-ts",
