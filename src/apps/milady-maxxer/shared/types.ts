@@ -1,3 +1,6 @@
+import type { MatchTreatment, OtherTreatment } from "./collection-treatment";
+import type { FacelordMode } from "./facelord";
+
 export type FilterMode = "off" | "milady" | "debug";
 export type CardTheme = "full" | "no-premium" | "silver-only" | "off";
 
@@ -10,6 +13,16 @@ export interface ExtensionSettings {
   soundEnabled: boolean;
   showLevelBadge: boolean;
   cardTheme: CardTheme;
+  maxxerMiladyTreatment: MatchTreatment;
+  maxxerBeetleTreatment: MatchTreatment;
+  maxxerOtherTreatment: OtherTreatment;
+  facelordMode: FacelordMode;
+  facelordAutoDetect: boolean;
+  facelordHandles: string[];
+  facelordAllowHandles: string[];
+  facelordIncludeSelf: boolean;
+  unfollowSuggestions: boolean;
+  unfollowKeepHandles: string[];
 }
 
 export interface DetectionStats {

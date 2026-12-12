@@ -34,6 +34,7 @@ const check = (value: unknown, label: string) => { if (!value) throw new Error(l
   check(new Set(ids).size === ids.length, "Reconciled popup document has no duplicate control ids");
   check(["visualHideBoostButton", "visualTweetPngIncludeDisplayName", "visualTweetPngIncludeHandle", "visualMediaAdvanced", "visualInterfaceAccentColor"].every(id => document.getElementById(id)), "Public release controls coexist with private appearance controls");
   check(Boolean(document.querySelector('[data-control="feed.hideNonFollowedGifs"]')), "Public GIF filtering control is retained");
+  check(Boolean(document.querySelector('[data-control="media.disableAutoplay"]')), "Media autoplay control is available");
   setupBundledAppSettings(FIRST_PARTY_APPS); setupBundledAppSettings(FIRST_PARTY_APPS, true);
   await Promise.resolve(); await Promise.resolve();
   const generated = (id: string) => document.querySelector<HTMLInputElement>(`[data-bundled-setting="${id}"]`);

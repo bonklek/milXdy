@@ -9,11 +9,13 @@ export function chatRootMarkup(jumpControls: string): string {
           <span data-role="status">Connecting...</span>
         </div>
         <div class="milxdy-chat-header-actions">
+          <button type="button" data-role="mute" title="Mute users and keywords in global chat" aria-controls="milxdy-reminet-chat-mute-panel" aria-expanded="false" data-state="off">Mute</button>
           <button type="button" data-role="refresh" title="Refresh chat">Refresh</button>
           <button type="button" data-role="minimize" title="Minimize chat" aria-label="Minimize chat">-</button>
           <button type="button" data-role="close" title="Close chat" aria-label="Close chat">×</button>
         </div>
       </header>
+      <section class="milxdy-chat-mute-panel" id="milxdy-reminet-chat-mute-panel" data-role="mute-panel" aria-label="reminet-mute add-on" hidden></section>
       <div class="milxdy-chat-surface-notice">RemiNet Global Chat</div>
       <div class="milxdy-chat-load-older" data-role="load-older" hidden></div>
       <div class="milxdy-chat-messages" data-role="messages" tabindex="0" aria-label="Chat messages"></div>

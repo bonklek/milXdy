@@ -65,7 +65,7 @@ export type BoardSummary = BoardInfo & {
   latestUpdate: number;
 };
 
-export type ViewMode = "boards" | "threads" | "thread";
+export type ViewMode = "boards" | "threads" | "thread" | "deck";
 
 export type BoardTheme = "tea" | "yotsuba" | "yots_b" | "console" | "moon";
 

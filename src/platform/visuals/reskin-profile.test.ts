@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROFILE_AUDIO_PRESETS, normalizeVisualTheme, remiliaHueAccent, resolveXProfileAccent } from "./reskin-profile";
+import { LIKE_BUTTON_STYLES, PROFILE_AUDIO_PRESETS, VISUAL_PRESETS, VISUAL_THEME_CONTROL_GROUPS, normalizeVisualTheme, remiliaHueAccent, resolveXProfileAccent } from "./reskin-profile";
 
 describe("profile companion behavior presets", () => {
   it("enables poke-on-Like for Medium and Max without enabling it for Minimal", () => {
@@ -54,5 +54,26 @@ describe("advanced media appearance", () => {
     const theme = normalizeVisualTheme({ mediaAdvanced:true, pfpRounding:62, mediaRounding:150, quoteSpacing:50 });
     expect(theme).toMatchObject({ mediaAdvanced:true, pfpRounding:62, mediaRounding:100, quoteSpacing:32 });
     expect(normalizeVisualTheme(JSON.parse(JSON.stringify(theme)))).toEqual(theme);
+  });
+});
+
+describe("like button emoji styles", () => {
+  it("keeps X's heart by default in every profile", () => {
+    for (const profile of ["min", "moderate", "max"] as const) {
+      expect(VISUAL_PRESETS[profile].likeButtonStyle).toBe("default");
+      expect(normalizeVisualTheme({ profile }).likeButtonStyle).toBe("default");
+    }
+  });
+  it("round trips every opt-in style and rejects unknown values", () => {
+    for (const likeButtonStyle of LIKE_BUTTON_STYLES) {
+      const theme = normalizeVisualTheme({ likeButtonStyle });
+      expect(normalizeVisualTheme(JSON.parse(JSON.stringify(theme))).likeButtonStyle).toBe(likeButtonStyle);
+    }
+    expect(normalizeVisualTheme({ likeButtonStyle: "url(evil)" }).likeButtonStyle).toBe("default");
+    expect(normalizeVisualTheme({ likeButtonStyle: 3 }).likeButtonStyle).toBe("default");
+  });
+  it("is owned by the X navigation and actions control group", () => {
+    const group = VISUAL_THEME_CONTROL_GROUPS.find(({ id }) => id === "root-navigation-actions");
+    expect(group?.settings).toContain("likeButtonStyle");
   });
 });

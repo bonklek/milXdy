@@ -173,7 +173,7 @@ export function identityProfileFromApiV1(
   };
 }
 
-function identifiersFromConnections(connections: unknown[] | null): ReminetDirectoryIdentifier[] {
+export function identifiersFromConnections(connections: unknown[] | null): ReminetDirectoryIdentifier[] {
   if (!connections) return [];
   const results: ReminetDirectoryIdentifier[] = [];
   for (const value of connections) {

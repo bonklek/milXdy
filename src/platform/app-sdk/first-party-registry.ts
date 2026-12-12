@@ -91,6 +91,10 @@ const isEnabledById: Record<string, () => Promise<boolean>> = {
     const stored = await chrome.storage.local.get("milxdy.music.enabled");
     return enabledFromStoredValue(stored["milxdy.music.enabled"], defaultAppEnabled("music"));
   },
+  usageMonitor: async () => {
+    const stored = await chrome.storage.local.get("milxdy.usageMonitor.enabled");
+    return enabledFromStoredValue(stored["milxdy.usageMonitor.enabled"], defaultAppEnabled("usageMonitor"));
+  },
 };
 
 let wikiSettingsWriteQueue: Promise<void> = Promise.resolve();
@@ -137,6 +141,9 @@ const setEnabledById: Record<string, ((enabled: boolean) => Promise<void>) | und
   },
   music: async (enabled) => {
     await chrome.storage.local.set({ "milxdy.music.enabled": enabled });
+  },
+  usageMonitor: async (enabled) => {
+    await chrome.storage.local.set({ "milxdy.usageMonitor.enabled": enabled });
   },
 };
 

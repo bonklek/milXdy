@@ -329,6 +329,66 @@
         "presetBehavior": {
           "saveAsCustom": true
         }
+      },
+      {
+        "id": "rootVisuals.likeButtonStyle",
+        "label": "Like button style",
+        "description": "Opt-in emoji treatment for the X like button; faded until liked, full color once liked. Off keeps X's heart.",
+        "scope": "feature",
+        "location": "appearance",
+        "storage": {
+          "area": "local",
+          "key": "milxdy.settings.visualTheme",
+          "property": "likeButtonStyle"
+        },
+        "defaultValue": "default",
+        "control": {
+          "type": "select",
+          "options": [
+            {
+              "value": "default",
+              "label": "Off (X heart)"
+            },
+            {
+              "value": "joycat",
+              "label": "Joy cat"
+            },
+            {
+              "value": "thumbs-up",
+              "label": "Thumbs up"
+            },
+            {
+              "value": "heart-eyes",
+              "label": "Heart eyes"
+            },
+            {
+              "value": "star-eyes",
+              "label": "Star eyes"
+            },
+            {
+              "value": "hamburger",
+              "label": "Hamburger"
+            },
+            {
+              "value": "tearing-up",
+              "label": "Tearing up"
+            },
+            {
+              "value": "salute",
+              "label": "Salute"
+            }
+          ]
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "visual",
+          "profilePack"
+        ],
+        "presetBehavior": {
+          "saveAsCustom": true
+        }
       }
     ],
     "surfaces": [
@@ -2102,6 +2162,9 @@
         "milxdy.remistats.icons.poke",
         "milxdy.remistats.likeAutoPoke",
         "milxdy.remistats.pokeAutoLike",
+        "milxdy.remistats.profileFriendState",
+        "milxdy.remistats.profileBesties",
+        "milxdy.remistats.followDiscovery",
         "soundsEnabled",
         "soundVolume",
         "milxdy.remistats.banners.nft",
@@ -2112,7 +2175,8 @@
         "milxdy.settings.visualTheme",
         "milxdy.remistats.pokeCooldowns",
         "milxdy.remistats.notificationReadState",
-        "milxdy.remistats.lastPokeDiagnostic"
+        "milxdy.remistats.lastPokeDiagnostic",
+        "milxdy.remistats.followGraph"
       ]
     },
     "settings": [
@@ -2220,6 +2284,60 @@
           "behavior": "restoreDefault"
         },
         "advanced": true
+      },
+      {
+        "id": "remistats.profileFriendState",
+        "label": "RemiNet friend status",
+        "description": "Show whether a viewed X profile is your RemiNet friend. Visiting a profile sends its X handle to the official Remilia API.",
+        "scope": "feature",
+        "location": "appsAndFeatures",
+        "storage": {
+          "area": "sync",
+          "key": "milxdy.remistats.profileFriendState"
+        },
+        "defaultValue": false,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        }
+      },
+      {
+        "id": "remistats.profileBesties",
+        "label": "RemiNet besties sidebar",
+        "description": "Show up to five of a viewed X profile's RemiNet top friends with confirmed X accounts in the sidebar. Visiting a profile sends its X handle to the official Remilia API.",
+        "scope": "feature",
+        "location": "appsAndFeatures",
+        "storage": {
+          "area": "sync",
+          "key": "milxdy.remistats.profileBesties"
+        },
+        "defaultValue": false,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        }
+      },
+      {
+        "id": "remistats.followDiscovery",
+        "label": "RemiNet friend discovery",
+        "description": "Suggest RemiNet friends from rows you view on your own X Following and Followers lists. The list is kept only in this browser; matching X handles are sent to the official Remilia API directory.",
+        "scope": "feature",
+        "location": "appsAndFeatures",
+        "storage": {
+          "area": "sync",
+          "key": "milxdy.remistats.followDiscovery"
+        },
+        "defaultValue": false,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        }
       },
       {
         "id": "remistats.sounds.enabled",
@@ -2515,7 +2633,7 @@
         "ethereum.publicnode.com"
       ],
       "localStorageNotes": [
-        "Stores badge/theme state, authoritative poke deadlines for labeled offline fallback, and opaque local notification read keys without notification payloads."
+        "Stores badge/theme state, authoritative poke deadlines for labeled offline fallback, and opaque local notification read keys without notification payloads. When RemiNet friend discovery is on, also stores a bounded local follow graph (up to 1,500 X handles seen on your own Following/Followers lists, their directory links and friend state, and dismissed suggestions); turning it off or pressing Clear deletes it."
       ],
       "privacyLabels": [
         "remote-api"
@@ -2530,6 +2648,12 @@
         "remistats:pokeXAuthor",
         "remistats:openLogin",
         "remistats:markNotificationsRead",
+        "remistats:profileFriendState",
+        "remistats:profileBesties",
+        "remistats:followGraphObserve",
+        "remistats:followDiscoveryRecommendations",
+        "remistats:followDiscoveryDismiss",
+        "remistats:followGraphReset",
         "reminetIdentity:resolve",
         "reminetIdentity:getProfile",
         "beetol:poke",
@@ -2579,7 +2703,17 @@
         "hideNonMiladyOrBeetlePosts",
         "cardTheme",
         "whitelistHandles",
-        "miladyListHandles"
+        "miladyListHandles",
+        "maxxerMiladyTreatment",
+        "maxxerBeetleTreatment",
+        "maxxerOtherTreatment",
+        "facelordMode",
+        "facelordAutoDetect",
+        "facelordHandles",
+        "facelordAllowHandles",
+        "facelordIncludeSelf",
+        "unfollowSuggestions",
+        "unfollowKeepHandles"
       ],
       "local": [
         "milxdy.settings.reskinProfile",
@@ -2712,6 +2846,285 @@
           "behavior": "restoreDefault"
         },
         "advanced": true
+      },
+      {
+        "id": "miladymaxxer.maxxerMiladyTreatment",
+        "label": "Milady collection",
+        "description": "How posts with a Milady avatar or on your Milady list look. The local classifier recognizes Milady avatars only.",
+        "scope": "app",
+        "location": "advanced",
+        "storage": {
+          "area": "sync",
+          "key": "maxxerMiladyTreatment"
+        },
+        "defaultValue": "maxxed",
+        "control": {
+          "type": "select",
+          "options": [
+            {
+              "value": "maxxed",
+              "label": "Maxxed cards"
+            },
+            {
+              "value": "lower-tier",
+              "label": "Lower tier (silver card)"
+            },
+            {
+              "value": "neutral",
+              "label": "Neutral (no card)"
+            }
+          ]
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ]
+      },
+      {
+        "id": "miladymaxxer.maxxerBeetleTreatment",
+        "label": "Beetle collection",
+        "description": "How posts from RemiStats beetle users look when beetle users are included.",
+        "scope": "app",
+        "location": "advanced",
+        "storage": {
+          "area": "sync",
+          "key": "maxxerBeetleTreatment"
+        },
+        "defaultValue": "maxxed",
+        "control": {
+          "type": "select",
+          "options": [
+            {
+              "value": "maxxed",
+              "label": "Maxxed cards"
+            },
+            {
+              "value": "lower-tier",
+              "label": "Lower tier (silver card)"
+            },
+            {
+              "value": "neutral",
+              "label": "Neutral (no card)"
+            }
+          ]
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ]
+      },
+      {
+        "id": "miladymaxxer.maxxerOtherTreatment",
+        "label": "Everyone else",
+        "description": "How other posts look. Minimized posts keep a Show button. Beetle users and always-show usernames are never minimized.",
+        "scope": "app",
+        "location": "advanced",
+        "storage": {
+          "area": "sync",
+          "key": "maxxerOtherTreatment"
+        },
+        "defaultValue": "neutral",
+        "control": {
+          "type": "select",
+          "options": [
+            {
+              "value": "neutral",
+              "label": "Neutral"
+            },
+            {
+              "value": "lower-tier",
+              "label": "Lower tier (dimmed)"
+            },
+            {
+              "value": "minimized",
+              "label": "Minimized"
+            }
+          ]
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ]
+      },
+      {
+        "id": "miladymaxxer.facelordMode",
+        "label": "Facelord Fixer",
+        "description": "Experimental, display-only handling for accounts on the always-fix list or found by full-name detection. Off undoes every change.",
+        "scope": "app",
+        "location": "advanced",
+        "storage": {
+          "area": "sync",
+          "key": "facelordMode"
+        },
+        "defaultValue": "off",
+        "control": {
+          "type": "select",
+          "options": [
+            {
+              "value": "off",
+              "label": "Off"
+            },
+            {
+              "value": "minimize",
+              "label": "Minimize post"
+            },
+            {
+              "value": "kagamify",
+              "label": "Kagamify avatar and name"
+            },
+            {
+              "value": "scramble",
+              "label": "Scramble to default avatar and name"
+            }
+          ]
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ]
+      },
+      {
+        "id": "miladymaxxer.facelordAutoDetect",
+        "label": "Facelord full-name detection",
+        "description": "Also include non-Milady avatars whose display name reads like a plain full name. There is no face model, so check results and use the never-fix list for mistakes.",
+        "scope": "app",
+        "location": "advanced",
+        "storage": {
+          "area": "sync",
+          "key": "facelordAutoDetect"
+        },
+        "defaultValue": false,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ]
+      },
+      {
+        "id": "miladymaxxer.facelordIncludeSelf",
+        "label": "Facelord Fixer on my posts",
+        "description": "Apply Facelord Fixer to the signed-in account.",
+        "scope": "app",
+        "location": "advanced",
+        "storage": {
+          "area": "sync",
+          "key": "facelordIncludeSelf"
+        },
+        "defaultValue": false,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ]
+      },
+      {
+        "id": "miladymaxxer.facelordHandles",
+        "label": "Facelord always-fix usernames",
+        "description": "One username per line.",
+        "scope": "app",
+        "location": "advanced",
+        "storage": {
+          "area": "sync",
+          "key": "facelordHandles"
+        },
+        "defaultValue": [],
+        "control": {
+          "type": "textList",
+          "maxItems": 20,
+          "maxLength": 64,
+          "placeholder": "One username per line"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ]
+      },
+      {
+        "id": "miladymaxxer.facelordAllowHandles",
+        "label": "Facelord never-fix usernames",
+        "description": "One username per line. Not a facelord on a post adds the account here.",
+        "scope": "app",
+        "location": "advanced",
+        "storage": {
+          "area": "sync",
+          "key": "facelordAllowHandles"
+        },
+        "defaultValue": [],
+        "control": {
+          "type": "textList",
+          "maxItems": 20,
+          "maxLength": 64,
+          "placeholder": "One username per line"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ]
+      },
+      {
+        "id": "miladymaxxer.unfollowSuggestions",
+        "label": "Unfollow suggestion hints",
+        "description": "Experimental. Marks accounts on your own Following list that have no Maxxer signal. Hover a hint for the reasons. milXdy never unfollows anyone.",
+        "scope": "app",
+        "location": "advanced",
+        "storage": {
+          "area": "sync",
+          "key": "unfollowSuggestions"
+        },
+        "defaultValue": false,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ]
+      },
+      {
+        "id": "miladymaxxer.unfollowKeepHandles",
+        "label": "Kept usernames",
+        "description": "One username per line. Keep on a hint adds the account here.",
+        "scope": "app",
+        "location": "advanced",
+        "storage": {
+          "area": "sync",
+          "key": "unfollowKeepHandles"
+        },
+        "defaultValue": [],
+        "control": {
+          "type": "textList",
+          "maxItems": 20,
+          "maxLength": 64,
+          "placeholder": "One username per line"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ]
       },
       {
         "id": "miladymaxxer.cardTheme",
@@ -3303,7 +3716,8 @@
         "milxdy.audio.volume.chatReact",
         "milxdy.audio.volume.chatReactToMe",
         "milxdy.audio.volume.chatMessage",
-        "milxdy.audio.volume.chatPoke"
+        "milxdy.audio.volume.chatPoke",
+        "milxdy.reminetChat.mute.v1"
       ],
       "sync": [
         "milxdy.reminetChat.sounds.enabled",
@@ -3312,7 +3726,11 @@
         "milxdy.reminetChat.sounds.react",
         "milxdy.reminetChat.sounds.reactToMe",
         "milxdy.reminetChat.sounds.message",
-        "milxdy.reminetChat.sounds.poke"
+        "milxdy.reminetChat.sounds.poke",
+        "milxdy.reminetChat.uxSounds.enabled",
+        "milxdy.reminetChat.uxSounds.volume",
+        "milxdy.reminetChat.uxSounds.ambient",
+        "milxdy.reminetChat.uxSounds.ambientVolume"
       ]
     },
     "settings": [
@@ -3338,6 +3756,25 @@
           "firstRun",
           "profilePack"
         ]
+      },
+      {
+        "id": "reminetChat.mute.enabled",
+        "label": "reminet-mute add-on",
+        "description": "Hide muted users and keywords in RemiNet global chat, in the milXdy chat popout and on RemiliaNET. Lists stay in this browser; manage them from the chat's Mute control.",
+        "scope": "app",
+        "location": "appSurface",
+        "storage": {
+          "area": "local",
+          "key": "milxdy.reminetChat.mute.v1",
+          "property": "enabled"
+        },
+        "defaultValue": false,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        }
       },
       {
         "id": "reminetChat.sounds.enabled",
@@ -3372,6 +3809,100 @@
           "key": "milxdy.reminetChat.sounds.volume"
         },
         "defaultValue": 0.55,
+        "control": {
+          "type": "slider",
+          "min": 0,
+          "max": 2,
+          "step": 0.05
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "audio",
+          "profilePack"
+        ]
+      },
+      {
+        "id": "reminetChat.uxSounds.enabled",
+        "label": "Pentatonic UX sounds",
+        "description": "Experimental: short generated pentatonic cues for opening and closing chat, choosing a reply, a confirmed send, warnings, and errors. Every cue also has visible text feedback.",
+        "scope": "app",
+        "location": "appSurface",
+        "storage": {
+          "area": "sync",
+          "key": "milxdy.reminetChat.uxSounds.enabled"
+        },
+        "defaultValue": false,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "audio",
+          "profilePack"
+        ]
+      },
+      {
+        "id": "reminetChat.uxSounds.volume",
+        "label": "Pentatonic UX sound volume",
+        "description": "Volume for pentatonic UX cues.",
+        "scope": "app",
+        "location": "appSurface",
+        "storage": {
+          "area": "sync",
+          "key": "milxdy.reminetChat.uxSounds.volume"
+        },
+        "defaultValue": 0.5,
+        "control": {
+          "type": "slider",
+          "min": 0,
+          "max": 2,
+          "step": 0.05
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "audio",
+          "profilePack"
+        ]
+      },
+      {
+        "id": "reminetChat.uxSounds.ambient",
+        "label": "Pentatonic ambient tones",
+        "description": "Slow, quiet tones from the same scale while chat is open. Requires pentatonic UX sounds, starts only when you open chat, and stays off when the system prefers reduced motion.",
+        "scope": "app",
+        "location": "appSurface",
+        "storage": {
+          "area": "sync",
+          "key": "milxdy.reminetChat.uxSounds.ambient"
+        },
+        "defaultValue": false,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "audio",
+          "profilePack"
+        ]
+      },
+      {
+        "id": "reminetChat.uxSounds.ambientVolume",
+        "label": "Ambient tone volume",
+        "description": "Volume for pentatonic ambient tones, independent of cue volume.",
+        "scope": "app",
+        "location": "appSurface",
+        "storage": {
+          "area": "sync",
+          "key": "milxdy.reminetChat.uxSounds.ambientVolume"
+        },
+        "defaultValue": 0.3,
         "control": {
           "type": "slider",
           "min": 0,
@@ -4194,5 +4725,500 @@
     "requiredOutputs": [
       "features/chromaprint.wasm"
     ]
+  },
+  {
+    "id": "usageMonitor",
+    "name": "Usage Monitor",
+    "version": "0.1.0",
+    "description": "Opt-in local usage tracking with gentle nudges and reversible engagement-reduction presets.",
+    "packageKind": "app",
+    "entryName": "features/usageMonitor",
+    "entryPoint": "src/apps/usage-monitor/entry.ts",
+    "contentEntry": "features/usageMonitor.js",
+    "defaultEnabled": false,
+    "storageKeys": {
+      "local": [
+        "milxdy.usageMonitor.enabled",
+        "milxdy.usageMonitor.sessionMinutes",
+        "milxdy.usageMonitor.dailyMinutes",
+        "milxdy.usageMonitor.nudges",
+        "milxdy.usageMonitor.preset",
+        "milxdy.usageMonitor.stats",
+        "milxdy.usageMonitor.state"
+      ]
+    },
+    "storageResources": [
+      {
+        "area": "local",
+        "key": "milxdy.usageMonitor.stats",
+        "kind": "cache",
+        "reset": "reset"
+      },
+      {
+        "area": "local",
+        "key": "milxdy.usageMonitor.state",
+        "kind": "cache",
+        "reset": "reset"
+      }
+    ],
+    "settings": [
+      {
+        "id": "usageMonitor.enabled",
+        "label": "Usage Monitor",
+        "description": "Track daily X/Twitter time locally and show gentle nudges after your thresholds.",
+        "scope": "app",
+        "location": "appsAndFeatures",
+        "role": "enablement",
+        "storage": {
+          "area": "local",
+          "key": "milxdy.usageMonitor.enabled"
+        },
+        "defaultValue": false,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        }
+      },
+      {
+        "id": "usageMonitor.sessionMinutes",
+        "label": "Session threshold (minutes)",
+        "description": "Nudge after this much active time in one session. Use 0 to turn off.",
+        "scope": "app",
+        "location": "appSurface",
+        "storage": {
+          "area": "local",
+          "key": "milxdy.usageMonitor.sessionMinutes"
+        },
+        "defaultValue": 45,
+        "control": {
+          "type": "number",
+          "min": 0,
+          "max": 480,
+          "step": 5
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ],
+        "requires": [
+          "usageMonitor.enabled"
+        ]
+      },
+      {
+        "id": "usageMonitor.dailyMinutes",
+        "label": "Daily threshold (minutes)",
+        "description": "Nudge after this much active time today. Use 0 to turn off.",
+        "scope": "app",
+        "location": "appSurface",
+        "storage": {
+          "area": "local",
+          "key": "milxdy.usageMonitor.dailyMinutes"
+        },
+        "defaultValue": 120,
+        "control": {
+          "type": "number",
+          "min": 0,
+          "max": 1440,
+          "step": 5
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ],
+        "requires": [
+          "usageMonitor.enabled"
+        ]
+      },
+      {
+        "id": "usageMonitor.nudges",
+        "label": "Show nudges",
+        "description": "Show a small dismissible check-in when a threshold is crossed.",
+        "scope": "app",
+        "location": "appSurface",
+        "storage": {
+          "area": "local",
+          "key": "milxdy.usageMonitor.nudges"
+        },
+        "defaultValue": true,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ],
+        "requires": [
+          "usageMonitor.enabled"
+        ]
+      },
+      {
+        "id": "usageMonitor.preset",
+        "label": "After a threshold",
+        "description": "Optional reversible change applied after a threshold. A badge shows while it is active, with a Restore button.",
+        "scope": "app",
+        "location": "appSurface",
+        "storage": {
+          "area": "local",
+          "key": "milxdy.usageMonitor.preset"
+        },
+        "defaultValue": "none",
+        "control": {
+          "type": "select",
+          "options": [
+            {
+              "value": "none",
+              "label": "Nothing"
+            },
+            {
+              "value": "grayscale",
+              "label": "Grayscale page"
+            },
+            {
+              "value": "soften",
+              "label": "Soften feed images"
+            },
+            {
+              "value": "hideMedia",
+              "label": "Hide images and videos"
+            },
+            {
+              "value": "dimFeed",
+              "label": "De-emphasize feed posts"
+            },
+            {
+              "value": "calm",
+              "label": "Calm animations and milXdy sounds"
+            }
+          ]
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "presets": [
+          "profilePack"
+        ],
+        "requires": [
+          "usageMonitor.enabled"
+        ]
+      }
+    ],
+    "surfaces": [
+      "overlayApp"
+    ],
+    "lifecycle": {
+      "mode": "runtime",
+      "localOnly": true,
+      "notes": [
+        "Counts focused, visible X/Twitter time with timers and passive scroll/input timestamps; all timers and listeners stop on disable or when leaving X."
+      ]
+    },
+    "siteScopes": [
+      {
+        "site": "x",
+        "hosts": [
+          "https://x.com/*",
+          "https://twitter.com/*"
+        ],
+        "integration": "contentScript",
+        "surfaces": [
+          "overlayApp"
+        ],
+        "presentation": "sideRailOverlay",
+        "notes": [
+          "Records only durations and threshold times; never reads post text, handles, DMs, or media."
+        ]
+      }
+    ],
+    "cost": {
+      "startup": "cheap",
+      "perSurface": "cheap",
+      "network": "none",
+      "worker": "none",
+      "domWrite": "small"
+    },
+    "loadTriggers": [
+      "startup",
+      "dockOpen"
+    ],
+    "chrome": {
+      "nativeStyle": "native",
+      "supportedStyles": [
+        "native",
+        "reminet",
+        "classic",
+        "reader"
+      ]
+    },
+    "hub": {
+      "category": "social",
+      "shortDescription": "Opt-in local usage stats, gentle nudges, and reversible calm-down presets.",
+      "rail": {
+        "supported": true,
+        "defaultPinned": false
+      },
+      "presets": [
+        "full"
+      ],
+      "dataNotes": [
+        "Records local day keys, active and approximate scrolling minutes, session counts, and threshold times. No post text, handles, DMs, media, or account identifiers."
+      ],
+      "localStorageNotes": [
+        "Stores thresholds, preset choice, nudge snooze state, and up to 14 days of usage stats in this browser only. Reset clears them."
+      ],
+      "privacyLabels": [
+        "local-only"
+      ]
+    },
+    "dock": {
+      "label": "Usage",
+      "defaultSide": "right"
+    },
+    "package": {
+      "assets": []
+    }
+  },
+  {
+    "id": "feedDiscovery",
+    "name": "Discovery Inserts",
+    "version": "0.2.6",
+    "description": "Optionally adds rare, clearly labeled milXdy discovery cards between posts in the X home timeline.",
+    "packageKind": "feature",
+    "entryName": "features/feedDiscovery",
+    "entryPoint": "src/apps/feed-discovery/entry.ts",
+    "contentEntry": "features/feedDiscovery.js",
+    "defaultEnabled": false,
+    "storageKeys": {
+      "local": [
+        "milxdy.feedDiscovery.enabled",
+        "milxdy.feedDiscovery.cadence",
+        "milxdy.feedDiscovery.sources",
+        "milxdy.feedDiscovery.history"
+      ]
+    },
+    "settings": [
+      {
+        "id": "feedDiscovery.enabled",
+        "label": "Discovery Inserts",
+        "description": "Show occasional milXdy discovery cards between X posts. Off removes every insert.",
+        "scope": "app",
+        "location": "appsAndFeatures",
+        "role": "enablement",
+        "storage": {
+          "area": "local",
+          "key": "milxdy.feedDiscovery.enabled"
+        },
+        "defaultValue": false,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        }
+      },
+      {
+        "id": "feedDiscovery.cadence",
+        "label": "Insert frequency",
+        "description": "Average number of real posts between discovery cards. Spacing is randomized and never backfilled.",
+        "scope": "feature",
+        "location": "appsAndFeatures",
+        "storage": {
+          "area": "local",
+          "key": "milxdy.feedDiscovery.cadence"
+        },
+        "defaultValue": 50,
+        "control": {
+          "type": "select",
+          "options": [
+            {
+              "value": 25,
+              "label": "About once every 25 posts"
+            },
+            {
+              "value": 35,
+              "label": "About once every 35 posts"
+            },
+            {
+              "value": 50,
+              "label": "About once every 50 posts (default)"
+            },
+            {
+              "value": 75,
+              "label": "About once every 75 posts"
+            },
+            {
+              "value": 100,
+              "label": "About once every 100 posts"
+            },
+            {
+              "value": 150,
+              "label": "About once every 150 posts"
+            }
+          ]
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "requires": [
+          "feedDiscovery.enabled"
+        ]
+      },
+      {
+        "id": "feedDiscovery.sources.wiki",
+        "label": "Remilia Wiki pages",
+        "description": "Featured pages from the bundled Remilia Wiki index. Local only.",
+        "scope": "feature",
+        "location": "appsAndFeatures",
+        "storage": {
+          "area": "local",
+          "key": "milxdy.feedDiscovery.sources",
+          "property": "wiki"
+        },
+        "defaultValue": true,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "requires": [
+          "feedDiscovery.enabled"
+        ]
+      },
+      {
+        "id": "feedDiscovery.sources.arcade",
+        "label": "Social Arcade apps",
+        "description": "Highlights of milXdy apps such as Beetol and RemiNet Chat. Local only.",
+        "scope": "feature",
+        "location": "appsAndFeatures",
+        "storage": {
+          "area": "local",
+          "key": "milxdy.feedDiscovery.sources",
+          "property": "arcade"
+        },
+        "defaultValue": true,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "requires": [
+          "feedDiscovery.enabled"
+        ]
+      },
+      {
+        "id": "feedDiscovery.sources.reminet",
+        "label": "RemiNet stats",
+        "description": "Your RemiNet score from the official API, read at most every 30 minutes while enabled. Requires Remilia sign-in.",
+        "scope": "feature",
+        "location": "appsAndFeatures",
+        "storage": {
+          "area": "local",
+          "key": "milxdy.feedDiscovery.sources",
+          "property": "reminet"
+        },
+        "defaultValue": false,
+        "control": {
+          "type": "toggle"
+        },
+        "reset": {
+          "behavior": "restoreDefault"
+        },
+        "requires": [
+          "feedDiscovery.enabled"
+        ]
+      }
+    ],
+    "surfaces": [
+      "tweet"
+    ],
+    "siteScopes": [
+      {
+        "site": "x",
+        "hosts": [
+          "https://x.com/*",
+          "https://twitter.com/*"
+        ],
+        "integration": "contentScript",
+        "surfaces": [
+          "tweet"
+        ],
+        "notes": [
+          "Appends labeled cards inside existing timeline cells on the home and list timelines; never hides, replaces or reorders posts."
+        ]
+      }
+    ],
+    "remiliaCapabilities": [
+      {
+        "id": "remilia.stats.read",
+        "operations": [
+          "getMyStats"
+        ],
+        "scopes": [
+          "remilia:stats.read"
+        ],
+        "consent": "enablement",
+        "reason": "Read your own RemiNet score for an optional discovery card when the RemiNet stats source is enabled."
+      }
+    ],
+    "cost": {
+      "startup": "cheap",
+      "perSurface": "cheap",
+      "network": "batched",
+      "worker": "none",
+      "domWrite": "small"
+    },
+    "chrome": {
+      "nativeStyle": "native",
+      "supportedStyles": [
+        "native"
+      ],
+      "notes": [
+        "Feed inserts follow X timeline styling and do not render an app window chrome."
+      ]
+    },
+    "loadTriggers": [
+      "surface"
+    ],
+    "hub": {
+      "category": "social",
+      "shortDescription": "Show rare, labeled milXdy discovery cards between X posts.",
+      "longDescription": "Off by default. When enabled, about one card per 50 real posts (adjustable) surfaces Remilia Wiki pages, Social Arcade apps or your RemiNet stats. Cards are always badged milXdy, can be dismissed, and never create X posts or interactions.",
+      "rail": {
+        "supported": false,
+        "defaultPinned": false
+      },
+      "presets": [
+        "full"
+      ],
+      "permissionNotes": [
+        "Never posts, replies, reposts or likes on X; cards only link to their source."
+      ],
+      "dataNotes": [
+        "Wiki and Social Arcade sources are bundled and make no network requests.",
+        "The opt-in RemiNet stats source reads only your own stats through the official API; no post text or browsing history is sent."
+      ],
+      "remoteServices": [
+        "RemiliaNET official API (RemiNet stats source only)"
+      ],
+      "localStorageNotes": [
+        "Stores the frequency, source choices, cadence progress, recently shown and dismissed card IDs."
+      ],
+      "privacyLabels": [
+        "local-only",
+        "remote-api"
+      ]
+    },
+    "package": {
+      "assets": []
+    }
   }
 ]

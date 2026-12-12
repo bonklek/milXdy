@@ -12,6 +12,7 @@ const volumeControls: Record<string, string> = {
   "reminetChat.sounds.message": "audioVolume.chatMessage", "reminetChat.sounds.send": "audioVolume.chatSend",
   "reminetChat.sounds.poke": "audioVolume.chatPoke", "reminetChat.sounds.react": "audioVolume.chatReact",
   "reminetChat.sounds.reactToMe": "audioVolume.chatReactToMe", visualPostSound: "audioVolume.post",
+  "reminetChat.uxSounds.enabled": "reminetChat.uxSounds.volume", "reminetChat.uxSounds.ambient": "reminetChat.uxSounds.ambientVolume",
   visualSidebarSound: "audioVolume.sidebar", visualNewPostsSound: "audioVolume.newPosts",
 };
 /** Prepare before binding/loading controls so every generated entry participates in persistence. */

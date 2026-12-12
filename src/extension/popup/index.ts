@@ -1,3 +1,4 @@
+import { profileAudioTargets } from "./profile-audio-targets";
 import { performanceModeSummary } from "./performance-summary";
 import { renderStatusGroups } from "./status-summary";
 import { NON_FOLLOWED_GIF_FILTER_KEY, VIDEO_POST_FILTER_KEY } from "../../platform/runtime/feed-media-filters";
@@ -57,7 +58,6 @@ import {
 import {
   DEFAULT_RESKIN_PROFILE,
   DEFAULT_VISUAL_THEME,
-  PROFILE_AUDIO_PRESETS,
   RESKIN_PROFILE_KEY,
   REMILIA_PROFILE_ACCENT_KEY, remiliaHueAccent,
   VISUAL_CUSTOM_THEMES_KEY,
@@ -161,6 +161,7 @@ const bindings: Record<string, ControlBinding> = {
   ...Object.fromEntries(([ ["xSounds.enabled", "x"], ["xChatSounds.send", "xChatSend"], ["xChatSounds.message", "xChatMessage"] ] as const).map(([id, group]) => [id, { area: "local" as const, key: AUDIO_GROUP_KEYS[group], kind: "boolean" as const, fallback: true }])),
   ...Object.fromEntries(AUDIO_CUES.map(cue => [`audioVolume.${cue}`, { area: "local" as const, key: audioCueVolumeKey(cue), kind: "number" as const, fallback: 1 }])),
   "composerTools.enabled": { area: "local", key: "milxdy.composerTools.enabled", kind: "boolean", fallback: true },
+  "media.disableAutoplay": { area: "local", key: "milxdy.media.disableAutoplay", kind: "boolean", fallback: true },
   "feed.hideNonFollowedGifs": { area: "local", key: NON_FOLLOWED_GIF_FILTER_KEY, kind: "boolean", fallback: false },
   "feed.hideVideoPosts": { area: "local", key: VIDEO_POST_FILTER_KEY, kind: "boolean", fallback: false },
   diagnosticsEnabled: { area: "local", key: "milxdy.diagnostics.enabled", kind: "boolean", fallback: false },
@@ -208,9 +209,8 @@ const bindings: Record<string, ControlBinding> = {
   "post-reading.keyPreviousChunk": { area: "sync", key: "keyPreviousChunk", kind: "string", fallback: "Ctrl+Alt+ArrowLeft" },
   "post-reading.keySkipOcr": { area: "sync", key: "keySkipOcr", kind: "string", fallback: "Ctrl+Alt+S" },
   "post-reading.keyPlayPause": { area: "sync", key: "keyPlayPause", kind: "string", fallback: "Ctrl+Alt+\\" },
-  "remistats.banners.nft": { area: "sync", key: "milxdy.remistats.banners.nft", kind: "boolean", fallback: true },
-  "remistats.banners.shelf": { area: "sync", key: "milxdy.remistats.banners.shelf", kind: "boolean", fallback: true },
-  "remistats.banners.original": { area: "sync", key: "milxdy.remistats.banners.original", kind: "boolean", fallback: true },
+  ...Object.fromEntries((["banners.nft", "banners.shelf", "banners.original"] as const).map(id => [`remistats.${id}`, { area: "sync" as const, key: `milxdy.remistats.${id}`, kind: "boolean" as const, fallback: true }])),
+  ...Object.fromEntries((["profileFriendState", "profileBesties", "followDiscovery"] as const).map(id => [`remistats.${id}`, { area: "sync" as const, key: `milxdy.remistats.${id}`, kind: "boolean" as const, fallback: false }])),
   "remistats.enabled": { area: "sync", key: "milxdy.remistats.enabled", kind: "boolean", fallback: true },
   "remistats.showTooltips": { area: "sync", key: "showTooltips", kind: "boolean", fallback: true },
   "remistats.likeAutoPoke": { area: "sync", key: "milxdy.remistats.likeAutoPoke", kind: "boolean", fallback: true },
@@ -884,15 +884,7 @@ function visualPresetTargets(settings: VisualThemeSettings, profileAudio?: Reski
     { area: "local", key: RESKIN_PROFILE_KEY, label: "Appearance profile", value: presetValue(theme.profile) },
     { area: "local", key: VISUAL_THEME_KEY, label: "Visual settings", value: presetValue(theme) },
   ];
-  if (profileAudio) {
-    const audio = PROFILE_AUDIO_PRESETS[profileAudio];
-    for (const [key, label, value] of [
-      ["soundEnabled", "Maxxer sound feedback", audio.miladySoundEnabled],
-      ["soundsEnabled", "RemiStats sounds", audio.remistatsSoundsEnabled],
-      ["soundVolume", "RemiStats sound volume", audio.remistatsSoundVolume],
-      ["endOfTweetDing", "Post-reading completion ding", audio.postReadingEndOfTweetDing],
-    ] as const) targets.push({ area: "sync", key, label, value: presetValue(value) });
-  }
+  if (profileAudio) targets.push(...profileAudioTargets(profileAudio));
   return targets;
 }
 
@@ -1154,6 +1146,7 @@ function writeVisualEditor(settings: VisualThemeSettings, includeName = true): v
   setChecked("visualNotificationUnreadTint", theme.notificationUnreadTint);
   setChecked("visualHideMessageRequestDot", theme.hideMessageRequestDot);
   setChecked("visualHideBoostButton", theme.hideBoostButton);
+  setSelectValue("visualLikeButtonStyle", theme.likeButtonStyle);
   setChecked("visualRemistatsBox", theme.remistatsBox);
   setChecked("visualIncomingPokeGold", theme.incomingPokeGold);
   setChecked("visualReminetChatOverlay", theme.reminetChatOverlay);
@@ -1208,6 +1201,7 @@ function readVisualEditor(): VisualThemeSettings {
     notificationUnreadTint: checkedValue("visualNotificationUnreadTint"),
     hideMessageRequestDot: checkedValue("visualHideMessageRequestDot"),
     hideBoostButton: checkedValue("visualHideBoostButton"),
+    likeButtonStyle: selectValue("visualLikeButtonStyle"),
     remistatsBox: checkedValue("visualRemistatsBox"),
     incomingPokeGold: checkedValue("visualIncomingPokeGold"),
     reminetChatOverlay: checkedValue("visualReminetChatOverlay"),

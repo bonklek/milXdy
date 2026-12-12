@@ -1,3 +1,4 @@
+import { manuallyCaughtAccount } from "./milady-list";
 import { createMaxxerAccountStateLoader } from "./account-state-loader";
 import { pokeStatisticsSection, observeRemiNetPokeCredits } from "./poke-statistics-panel";
 import { normalizePokeStatistics, readPokeStatisticsFromHost, type PokeStatistics } from "./shared/poke-statistics";
@@ -16,12 +17,12 @@ import {
   normalizeHandle,
   normalizeMatchedAccounts,
   normalizeStats,
-  normalizeWhitelistHandles,
   saveActiveAccountScope,
   saveCollectedAvatars,
   saveMatchedAccounts,
   savePlayerStats,
   saveStats,
+  SETTINGS_SYNC_KEYS,
   storageKeyForScope,
 } from "./shared/storage";
 import type {
@@ -35,6 +36,10 @@ import type {
 import { animateOverlayAppClose, ensureOverlayAppChromeStyles, markOverlayAppLayoutReady, prepareOverlayAppRoot } from "../../platform/overlay/app-chrome";
 
 import { detectAvatar, disposeDetection } from "./detection";
+import { settingsChangeNeedsReprocess, shouldLookUpBeetles } from "./shared/collection-treatment";
+import { allowFacelordHandle, markFacelordCandidate } from "./facelord-effects";
+import { clearUnfollowHint, updateUnfollowHint } from "./unfollow-hints";
+import type { UnfollowCollectionSignal } from "./shared/unfollow-suggestions";
 import { applyMode, clearEffects, revealed, triggerLevelUpAnimation } from "./effects";
 import type { EffectsContext } from "./effects";
 import {
@@ -147,6 +152,7 @@ let cancelVisualRefresh: (() => void) | null = null;
 let visualRefreshScheduled = false;
 let addRuntimeDisposable: MilxdyContentAppContext["addDisposable"] = () => undefined;
 let lifecycleSignal: AbortSignal | null = null;
+let runtimeStorage: MilxdyContentAppContext["storage"] | null = null;
 let runtimeSendMessage: MilxdyContentAppContext["sendMessage"] | null = null;
 let runtimeScheduler: AppRuntimeScheduler = createFallbackRuntimeScheduler({
   idleTimeoutMs: IDLE_PROCESS_TIMEOUT_MS,
@@ -167,6 +173,7 @@ function effectsCtx(): EffectsContext {
     onUnlike: handleUnlike,
     onAddToMiladyList: addToMiladyList,
     onRemoveFromMiladyList: removeFromMiladyList,
+    onFacelordAllow: (handle: string) => allowFacelordHandle(handle, settings, runtimeStorage?.sync),
     isAccountCaught: (handle: string) => matchedAccounts?.[handle]?.caught === true,
     getAccountPostsLiked: (handle: string) => matchedAccounts?.[handle]?.postsLiked ?? 0,
   };
@@ -183,6 +190,7 @@ export async function boot(context?: MilxdyContentAppContext): Promise<void> {
   runtimeScheduler = context?.scheduler || runtimeScheduler;
   addRuntimeDisposable = context?.addDisposable || (() => undefined);
   lifecycleSignal = context?.signal || null;
+  runtimeStorage = context?.storage || null;
   runtimeSendMessage = context?.sendMessage || null;
   const bootSignal = lifecycleSignal;
   bootSignal?.addEventListener("abort", disableMaxxerRuntime, { once: true });
@@ -401,6 +409,7 @@ export function dispose(): void {
   maxxerAppFrame = null;
   addRuntimeDisposable = () => undefined;
   lifecycleSignal = null;
+  runtimeStorage = null;
   runtimeSendMessage = null;
   booted = false;
 }
@@ -874,7 +883,7 @@ async function processTweet(tweet: HTMLElement): Promise<void> {
       return;
     }
 
-    if (author && await hasRemiStatsBeetles(author.handle)) {
+    if (author && await isTweetBeetleCollectionMatch(tweet, author.handle)) {
       if (!maxxerSurfaceActive() || !tweet.isConnected) return;
       tweet.dataset.miladymaxxer = "remistats";
       tweet.dataset.miladymaxxerState = "match";
@@ -928,9 +937,8 @@ async function processTweet(tweet: HTMLElement): Promise<void> {
     clearEffects(tweet);
     delete tweet.dataset.miladymaxxer;
     tweet.dataset.miladymaxxerState = "miss";
-    if (result.debugLabel) {
-      tweet.dataset.miladymaxxerDebug = result.debugLabel;
-    }
+    if (result.debugLabel) tweet.dataset.miladymaxxerDebug = result.debugLabel;
+    markFacelordCandidate(tweet, author?.displayName, normalizedUrl, result);
     applyMode(effectsCtx(), tweet, normalizedUrl);
     checkReplyXP(tweet, author);
   } catch (error) {
@@ -1108,6 +1116,7 @@ async function processUserCell(cell: HTMLElement): Promise<void> {
   if (cellHandle && settings.miladyListHandles.includes(cellHandle)) {
     cell.dataset.miladymaxxerEffect = "milady";
     attachSoundEvents(cell);
+    unfollowHint(cell, cellHandle, "manual", false);
     return;
   }
 
@@ -1115,6 +1124,7 @@ async function processUserCell(cell: HTMLElement): Promise<void> {
     if (!maxxerSurfaceActive() || !cell.isConnected) return;
     cell.dataset.miladymaxxerEffect = "milady";
     attachSoundEvents(cell);
+    unfollowHint(cell, cellHandle, "beetles", false);
     return;
   }
 
@@ -1131,9 +1141,15 @@ async function processUserCell(cell: HTMLElement): Promise<void> {
     } else {
       delete cell.dataset.miladymaxxerEffect;
     }
+    unfollowHint(cell, cellHandle, result.matched ? "milady" : null, result.score !== null);
   } catch {
     delete cell.dataset.miladymaxxerEffect;
+    unfollowHint(cell, cellHandle, null, false);
   }
+}
+
+function unfollowHint(cell: HTMLElement, handle: string, collection: UnfollowCollectionSignal, scored: boolean): void {
+  updateUnfollowHint(cell, handle, collection, scored, { settings, matchedAccount: matchedAccounts?.[handle], selfHandle: resolveSelfHandle(), syncStorage: runtimeStorage?.sync });
 }
 
 // ---------------------------------------------------------------------------
@@ -1299,6 +1315,7 @@ function clearQuoteTweetState(tweet: HTMLElement): void {
 
 function clearUserCellMaxxerState(cell: HTMLElement): void {
   processed.delete(cell);
+  clearUnfollowHint(cell);
   clearElementMaxxerState(cell);
 }
 
@@ -1358,6 +1375,8 @@ function clearElementMaxxerState(element: HTMLElement): void {
   setMaxxerElementHandle(element, null);
   delete element.dataset.miladymaxxerSelf;
   delete element.dataset.miladymaxxerDebug;
+  delete element.dataset.miladymaxxerBeetleExempt;
+  delete element.dataset.miladymaxxerFacelordCandidate;
   delete element.dataset.miladymaxxerUncaught;
   delete element.dataset.miladymaxxerMint;
   delete element.dataset.miladymaxxerDiamond;
@@ -1947,17 +1966,7 @@ function addToMiladyList(handle: string): void {
 
   // Ensure the account exists in matchedAccounts so it shows in the popup
   if (matchedAccounts && !matchedAccounts[handle]) {
-    matchedAccounts[handle] = {
-      handle,
-      displayName: null,
-      postsMatched: 0,
-      postsLiked: 0,
-      lastMatchedAt: new Date().toISOString(),
-      lastDetectionScore: null,
-      caught: true,
-      caughtAt: new Date().toISOString(),
-      verificationStatus: "unverified",
-    };
+    matchedAccounts[handle] = manuallyCaughtAccount(handle);
     scheduleLocalStateWrite();
     refreshMaxxerPanel();
   } else if (matchedAccounts?.[handle] && !matchedAccounts[handle].caught) {
@@ -2146,12 +2155,24 @@ function mergeUniqueStrings(
 // Storage observation
 // ---------------------------------------------------------------------------
 
-function isFilterMode(value: unknown): value is ExtensionSettings["mode"] {
-  return value === "off" || value === "milady" || value === "debug";
+/**
+ * True when beetles are an enabled collection and the author has them. Beetle
+ * holders outside that collection are marked exempt from minimizing (#15).
+ */
+async function isTweetBeetleCollectionMatch(tweet: HTMLElement, handle: string): Promise<boolean> {
+  const hasBeetles = await lookUpRemiStatsBeetles(handle);
+  if (hasBeetles && !settings.includeRemiStatsBeetles) tweet.dataset.miladymaxxerBeetleExempt = "true";
+  else delete tweet.dataset.miladymaxxerBeetleExempt;
+  return hasBeetles && settings.includeRemiStatsBeetles;
 }
 
 async function hasRemiStatsBeetles(handle: string): Promise<boolean> {
-  if (!settings.includeRemiStatsBeetles && !settings.hideNonMiladyOrBeetlePosts) return false;
+  if (!settings.includeRemiStatsBeetles) return false;
+  return lookUpRemiStatsBeetles(handle);
+}
+
+async function lookUpRemiStatsBeetles(handle: string): Promise<boolean> {
+  if (!shouldLookUpBeetles(settings)) return false;
   const normalized = normalizeHandle(handle);
   if (!normalized) return false;
   let cached = remiStatsBeetleCache.get(normalized);
@@ -2191,34 +2212,15 @@ function observeStorage(): void {
     const matchedAccountsKey = storageKeyForScope("matchedAccounts", accountScope);
     const collectedAvatarsKey = storageKeyForScope("collectedAvatars", accountScope);
     const playerStatsKey = storageKeyForScope("playerStats", accountScope);
-    if (area === "sync" && (changes.mode || changes.whitelistHandles || changes.miladyListHandles || changes.includeRemiStatsBeetles || changes.hideNonMiladyOrBeetlePosts || changes.soundEnabled || changes.showLevelBadge || changes.cardTheme)) {
-      const nextMode = changes.mode?.newValue;
-      const nextIncludeRemiStatsBeetles = changes.includeRemiStatsBeetles?.newValue;
-      const nextHideNonMiladyOrBeetlePosts = changes.hideNonMiladyOrBeetlePosts?.newValue;
-      const nextSoundEnabled = changes.soundEnabled?.newValue;
-      const nextShowLevelBadge = changes.showLevelBadge?.newValue;
-      const nextCardTheme = changes.cardTheme?.newValue;
-      const validThemes: ExtensionSettings["cardTheme"][] = ["full", "no-premium", "silver-only", "off"];
-      settings = {
-        mode: isFilterMode(nextMode) ? nextMode : settings.mode,
-        whitelistHandles: normalizeWhitelistHandles(
-          changes.whitelistHandles?.newValue ?? settings.whitelistHandles,
-        ),
-        miladyListHandles: normalizeWhitelistHandles(
-          changes.miladyListHandles?.newValue ?? settings.miladyListHandles,
-        ),
-        includeRemiStatsBeetles: typeof nextIncludeRemiStatsBeetles === "boolean"
-          ? nextIncludeRemiStatsBeetles
-          : settings.includeRemiStatsBeetles,
-        hideNonMiladyOrBeetlePosts: typeof nextHideNonMiladyOrBeetlePosts === "boolean"
-          ? nextHideNonMiladyOrBeetlePosts
-          : settings.hideNonMiladyOrBeetlePosts,
-        soundEnabled: typeof nextSoundEnabled === "boolean" ? nextSoundEnabled : settings.soundEnabled,
-        showLevelBadge: typeof nextShowLevelBadge === "boolean" ? nextShowLevelBadge : settings.showLevelBadge,
-        cardTheme: isCardTheme(nextCardTheme, validThemes) ? nextCardTheme : settings.cardTheme,
-      };
-      setSoundSettings(settings);
-      scheduleProcessVisibleTweets();
+    if (area === "sync" && SETTINGS_SYNC_KEYS.some((key) => changes[key])) {
+      void loadSettings().then((next) => {
+        if (!lifecycleActive()) return;
+        const reclassify = settingsChangeNeedsReprocess(settings, next);
+        settings = next;
+        setSoundSettings(settings);
+        if (reclassify) for (const element of maxxerMutatedElements) processed.delete(element);
+        scheduleProcessVisibleTweets();
+      });
     }
 
     if (area === "local" && (changes[RESKIN_PROFILE_KEY] || changes[VISUAL_THEME_KEY])) {
@@ -2250,8 +2252,4 @@ function observeStorage(): void {
   };
   chrome.storage.onChanged.addListener(storageListener);
   addRuntimeDisposable(() => chrome.storage.onChanged.removeListener(storageListener));
-}
-
-function isCardTheme(value: unknown, validThemes: ExtensionSettings["cardTheme"][]): value is ExtensionSettings["cardTheme"] {
-  return typeof value === "string" && validThemes.includes(value as ExtensionSettings["cardTheme"]);
 }

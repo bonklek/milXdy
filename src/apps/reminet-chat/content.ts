@@ -1,11 +1,11 @@
-import { clampVolume, normalizeThemeMode, normalizePokePlacement, formatTime, mediaId, formatBody, numberOrUndefined, numberOrNull, stringOrUndefined, stringOrNull, objectValue, asRecord, escapeHtml, compactText } from "./chat-value-format";
-import { playTone, playPokeTone } from "./chat-sound-synthesis";
+import { normalizeThemeMode, normalizePokePlacement, formatTime, mediaId, formatBody, numberOrUndefined, numberOrNull, stringOrUndefined, stringOrNull, objectValue, asRecord, escapeHtml, compactText } from "./chat-value-format";
+import { ChatSoundController, createLazyAudioContext, type ChatSoundKind } from "./chat-sounds";
+import { createChatMutePanel } from "./chat-mute-panel";
+import { ChatUxSoundController, browserUxSoundEnvironment } from "./chat-ux-sounds";
 import { renderChatReconnectState } from "./chat-connection-view";
-import { AudioCueVolumes } from "../../lib/audio-cue-volumes";
-const cueVolumes = new AudioCueVolumes(["chatSend", "chatReact", "chatReactToMe", "chatMessage", "chatPoke"]);
 import { readPokeCooldownMs, formatPokeCooldown } from "../remistats/poke-cooldown-time";
 import { chatRootMarkup, CHAT_MEDIA_UNAVAILABLE } from "./chat-root-markup";
-import { renderLoadOlderButton } from "./chat-markup";
+import { cssEscape, fileToDataUrl, isVideoAttachment, renderLoadOlderButton, replyIconSvg, xLogoSvg } from "./chat-markup";
 import { CHAT_JUMP_CONTROLS, installChatJumpControl, syncChatJumpControl } from "./jump-control";
 import { animateOverlayAppClose, ensureOverlayAppChromeStyles, markOverlayAppLayoutReady, prepareOverlayAppRoot } from "../../platform/overlay/app-chrome";
 import { createOverlayAppFrame, type OverlayAppFrame } from "../../platform/overlay/app-frame";
@@ -27,6 +27,7 @@ import {
   CHAT_REST_MESSAGE_LIMIT_BYTES,
   ChatRestController,
   chatRestUtf8Bytes,
+  classifyChatRestFailure,
   type ChatRestCapabilityInvoker,
   type ChatRestFailureKind,
   type ChatRestReconciliationReason,
@@ -70,13 +71,6 @@ const NATIVE_DM_HIDDEN_ATTR = "data-milxdy-native-dm-hidden";
 const CHAT_ID = 1;
 const SOCKET_PORT_NAME = "reminetChat:socket";
 const SETTINGS_THEME_KEY = "milxdy.settings.theme";
-const SOUND_ENABLED_KEY = "milxdy.reminetChat.sounds.enabled";
-const SOUND_VOLUME_KEY = "milxdy.reminetChat.sounds.volume";
-const SOUND_SEND_KEY = "milxdy.reminetChat.sounds.send";
-const SOUND_REACT_KEY = "milxdy.reminetChat.sounds.react";
-const SOUND_REACT_TO_ME_KEY = "milxdy.reminetChat.sounds.reactToMe";
-const SOUND_MESSAGE_KEY = "milxdy.reminetChat.sounds.message";
-const SOUND_POKE_KEY = "milxdy.reminetChat.sounds.poke";
 const WIDTH_KEY = "milxdy.reminetChat.width";
 const HEIGHT_KEY = "milxdy.reminetChat.height";
 const TOP_KEY = "milxdy.reminetChat.top";
@@ -110,7 +104,14 @@ const pokeButtonsByUsername = new Map<string, Set<HTMLElement>>();
 const currentUserReactionStates = new Map<string, boolean>();
 const hiddenNativeDmElements = new Set<HTMLElement>();
 const ROUTE_MOUNT_RETRY_DELAYS_MS = [120, 300, 700, 1500, 3000] as const;
-let audioContext: AudioContext | null = null;
+const getAudioContext = createLazyAudioContext();
+const chatSounds = new ChatSoundController(getAudioContext);
+const chatUxSounds = new ChatUxSoundController(getAudioContext, browserUxSoundEnvironment((handler, delayMs) => runtimeScheduler.timeout(handler, delayMs)));
+const readSyncSettings = (defaults: Record<string, unknown>) => chrome.storage.sync.get(defaults);
+const chatMute = createChatMutePanel<ApiMessage>({
+  storage: chrome.storage.local, bodyFor: (message) => message.body || "", onChange: () => render(),
+  handleFor: (message) => remiliaHandle(userForAuthor(messageAuthorId(message), message)),
+});
 let booted = false;
 let addRuntimeDisposable: MilxdyContentAppContext["addDisposable"] = () => undefined;
 let cancelReconnectTimer: (() => void) | null = null;
@@ -178,13 +179,6 @@ type ChatState = {
   frameWidth: number;
   frameHeight: number;
   topOffset: number;
-  soundEnabled: boolean;
-  soundVolume: number;
-  soundSend: boolean;
-  soundReact: boolean;
-  soundReactToMe: boolean;
-  soundMessage: boolean;
-  soundPoke: boolean;
   appFrame: OverlayAppFrame | null;
   layoutReady: boolean;
   hostImageViewerOpen: boolean;
@@ -227,13 +221,6 @@ const state: ChatState = {
   frameWidth: 350,
   frameHeight: 560,
   topOffset: 8,
-  soundEnabled: true,
-  soundVolume: 0.55,
-  soundSend: true,
-  soundReact: true,
-  soundReactToMe: true,
-  soundMessage: true,
-  soundPoke: true,
   appFrame: null,
   layoutReady: false,
   hostImageViewerOpen: false,
@@ -259,8 +246,10 @@ export function boot(context?: MilxdyContentAppContext): void {
   scheduleMountRetry();
   void loadLayoutSettings();
   void loadTheme();
-  if (context) void cueVolumes.start(addRuntimeDisposable, context.storage.local);
+  if (context) void chatSounds.cueVolumes.start(addRuntimeDisposable, context.storage.local);
   void loadSoundSettings();
+  void chatUxSounds.load(readSyncSettings);
+  void chatMute.load();
   addRuntimeDisposable(observeOverlayPanelTheme(applyTheme));
   observeLayoutSignals();
   observeHostImageViewer();
@@ -283,6 +272,8 @@ export function open(): void {
   if (!lifecycleActive()) return;
   state.explicitlyOpened = true;
   if (isMessagesRoute() && !state.messagesSelected) state.messagesSelected = true;
+  if (state.minimized) chatUxSounds.play("open");
+  chatUxSounds.startAmbient();
   state.minimized = false;
   ensureRoot();
   scheduleMountRetry();
@@ -473,7 +464,8 @@ function scheduleMountRetry(attempt = 0): void {
 function observeEnablement(): void {
   const storageListener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
     if (area === "sync") {
-      applySoundSettingChanges(changes);
+      chatSounds.applyChanges(changes);
+      chatUxSounds.applyChanges(changes);
       if (changes[POKE_PLACEMENT_KEY]) {
         pokePlacement = normalizePokePlacement(changes[POKE_PLACEMENT_KEY].newValue);
         render();
@@ -485,6 +477,7 @@ function observeEnablement(): void {
       void refreshAuthAndHistory(true);
     }
     if (area !== "local") return;
+    chatMute.applyStorageChanges(changes);
     if (changes[SETTINGS_THEME_KEY]) {
       state.theme = normalizeThemeMode(changes[SETTINGS_THEME_KEY].newValue);
       applyTheme();
@@ -504,6 +497,7 @@ function observeEnablement(): void {
 }
 
 function destroy(): void {
+  chatUxSounds.stopAmbient();
   cancelMountRetryTimer?.();
   cancelMountRetryTimer = null;
   clearSocketStaleTimer();
@@ -1032,6 +1026,7 @@ function createRoot(): HTMLElement {
   });
   root.addEventListener("click", handleChatActionClick);
   root.addEventListener("pointerout", handleChatMessagePointerOut);
+  chatMute.install(root);
   installChatJumpControl(root);
   return root;
 }
@@ -1401,6 +1396,7 @@ async function submitMessage(): Promise<void> {
   if (!text && state.pendingAttachments.length === 0) return;
   if (text && chatRestUtf8Bytes(text) > CHAT_REST_MESSAGE_LIMIT_BYTES) {
     state.composerError = "Chat messages must be 8,192 UTF-8 bytes or fewer.";
+    chatUxSounds.play("warning");
     render();
     return;
   }
@@ -1498,6 +1494,7 @@ async function submitOfficialTextMessage(input: HTMLInputElement, text: string):
   state.sending = false;
   if (!result.ok) {
     state.composerError = result.error.message;
+    chatUxSounds.play(classifyChatRestFailure(result.error) === "rate-limited" ? "warning" : "error");
     render();
     return;
   }
@@ -1612,6 +1609,8 @@ function render(): void {
 
   input.disabled = !state.signedIn;
   send.disabled = !state.signedIn || state.sending;
+  const visibleMessages = chatMute.filter(state.messages.filter((message) => !message.isDeleted && !message.is_deleted));
+  chatMute.sync(root);
 
   if (!state.signedIn) {
     syncChatJumpControl(root, false);
@@ -1634,9 +1633,7 @@ function render(): void {
   const canRequestOlder = state.loadingOlder || (state.hasMoreOlder && Boolean(state.olderCursor));
   loadOlder.hidden = true;
   loadOlder.innerHTML = "";
-  const messageHtml = groupMessages(state.messages.filter((message) => !message.isDeleted && !message.is_deleted))
-    .map(renderMessageGroup)
-    .join("");
+  const messageHtml = groupMessages(visibleMessages).map(renderMessageGroup).join("");
   const recoveryHtml = state.recoveryVisibleState !== "none" ? renderReconnectState() : "";
   messages.innerHTML = `${recoveryHtml}${canRequestOlder ? renderLoadOlderButton(state.loadingOlder) : ""}${messageHtml || `<div class="milxdy-chat-empty">No messages yet.</div>`}`;
   attachments.hidden = state.pendingAttachments.length === 0;
@@ -1709,6 +1706,8 @@ async function loadTheme(): Promise<void> {
 }
 
 function closeChatPanel(): void {
+  if (state.root && !state.minimized) chatUxSounds.play("close");
+  chatUxSounds.stopAmbient();
   state.minimized = true;
   state.explicitlyOpened = false;
   closeSocket();
@@ -1731,69 +1730,17 @@ function updateDockState(): void {
 }
 
 async function loadSoundSettings(): Promise<void> {
-  const stored: RuntimeRecord = await chrome.storage.sync.get({
-    [SOUND_ENABLED_KEY]: true,
-    [SOUND_VOLUME_KEY]: 0.55,
-    [SOUND_SEND_KEY]: true,
-    [SOUND_REACT_KEY]: true,
-    [SOUND_REACT_TO_ME_KEY]: true,
-    [SOUND_MESSAGE_KEY]: true,
-    [SOUND_POKE_KEY]: true,
-    [POKE_PLACEMENT_KEY]: "reactions",
-  }).catch(() => ({}));
+  const stored = await chatSounds.load(readSyncSettings, { [POKE_PLACEMENT_KEY]: "reactions" });
   if (!lifecycleActive()) return;
-  state.soundEnabled = stored[SOUND_ENABLED_KEY] !== false;
-  state.soundVolume = clampVolume(stored[SOUND_VOLUME_KEY]);
-  state.soundSend = stored[SOUND_SEND_KEY] !== false;
-  state.soundReact = stored[SOUND_REACT_KEY] !== false;
-  state.soundReactToMe = stored[SOUND_REACT_TO_ME_KEY] !== false;
-  state.soundMessage = stored[SOUND_MESSAGE_KEY] !== false;
-  state.soundPoke = stored[SOUND_POKE_KEY] !== false;
   pokePlacement = normalizePokePlacement(stored[POKE_PLACEMENT_KEY]);
   render();
 }
 
-function applySoundSettingChanges(changes: Record<string, chrome.storage.StorageChange>): void {
-  if (changes[SOUND_ENABLED_KEY]) state.soundEnabled = changes[SOUND_ENABLED_KEY].newValue !== false;
-  if (changes[SOUND_VOLUME_KEY]) state.soundVolume = clampVolume(changes[SOUND_VOLUME_KEY].newValue);
-  if (changes[SOUND_SEND_KEY]) state.soundSend = changes[SOUND_SEND_KEY].newValue !== false;
-  if (changes[SOUND_REACT_KEY]) state.soundReact = changes[SOUND_REACT_KEY].newValue !== false;
-  if (changes[SOUND_REACT_TO_ME_KEY]) state.soundReactToMe = changes[SOUND_REACT_TO_ME_KEY].newValue !== false;
-  if (changes[SOUND_MESSAGE_KEY]) state.soundMessage = changes[SOUND_MESSAGE_KEY].newValue !== false;
-  if (changes[SOUND_POKE_KEY]) state.soundPoke = changes[SOUND_POKE_KEY].newValue !== false;
-}
-
-type ChatSoundKind = "send" | "react" | "reactToMe" | "message" | "poke";
-
 function playChatSound(kind: ChatSoundKind): void {
-  if (!state.soundEnabled || state.soundVolume <= 0) return;
-  if (kind === "send" && !state.soundSend) return;
-  if (kind === "react" && !state.soundReact) return;
-  if (kind === "reactToMe" && !state.soundReactToMe) return;
-  if (kind === "message" && !state.soundMessage) return;
-  if (kind === "poke" && !state.soundPoke) return;
-  const cue = { send: "chatSend", react: "chatReact", reactToMe: "chatReactToMe", message: "chatMessage", poke: "chatPoke" } as const;
-  const volume = state.soundVolume * cueVolumes.get(cue[kind]);
-  if (volume <= 0) return;
-  const context = getAudioContext();
-  if (!context) return;
-  if (context.state === "suspended") void context.resume().catch(() => undefined);
-  const now = context.currentTime + 0.01;
-  if (kind === "send") playTone(context, now, [520, 700], 0.055, "triangle", 0.8, volume);
-  if (kind === "react") playTone(context, now, [860, 620], 0.045, "square", 0.45, volume);
-  if (kind === "reactToMe") playTone(context, now, [480, 720, 960], 0.05, "sine", 0.75, volume);
-  if (kind === "message") playTone(context, now, [660, 880], 0.065, "sine", 0.65, volume);
-  if (kind === "poke") playPokeTone(context, now, volume);
+  // When pentatonic UX sounds are on, a confirmed send uses their success cue instead of stacking both.
+  if (kind === "send" && chatUxSounds.play("success")) return;
+  chatSounds.play(kind);
 }
-
-function getAudioContext(): AudioContext | null {
-  if (audioContext) return audioContext;
-  const AudioContextCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioContextCtor) return null;
-  audioContext = new AudioContextCtor();
-  return audioContext;
-}
-
 
 async function loadLayoutSettings(): Promise<void> {
   const stored: Record<string, unknown> = await chrome.storage.local.get([WIDTH_KEY, HEIGHT_KEY, TOP_KEY]).catch(() => ({}));
@@ -2018,6 +1965,7 @@ function renderMessageGroup(group: MessageGroup): string {
           <span class="milxdy-chat-inline-actions">
             ${xHandle ? `<a class="milxdy-chat-x-link" href="https://x.com/${encodeURIComponent(xHandle)}" target="_blank" rel="noopener noreferrer" title="Open X profile" aria-label="Open X profile">${xLogoSvg()}</a>` : ""}
             ${handleValue && pokePlacement !== "reactions" ? renderPokeButton(handleValue) : ""}
+            ${chatMute.renderAuthorAction(handleValue)}
           </span>
         </div>
         <div class="milxdy-chat-stack">${group.messages.map(renderStackedMessage).join("")}</div>
@@ -2055,9 +2003,6 @@ function messageAuthorKey(message: ApiMessage): string {
   return handleValue ? `handle:${handleValue}` : `id:${messageAuthorId(message)}`;
 }
 
-function xLogoSvg(): string {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24h-6.657l-5.214-6.817-5.966 6.817H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"></path></svg>`;
-}
 
 function cachedXHandleForRemiliaHandle(handle: string): string {
   return handle ? xHandleByRemiliaHandle.get(handle.toLowerCase()) || "" : "";
@@ -2087,11 +2032,6 @@ function renderAttachments(message: ApiMessage): string {
   `;
 }
 
-function isVideoAttachment(media: MediaAttachment): boolean {
-  return media.kind?.toLowerCase().includes("video") === true
-    || media.mimeType?.toLowerCase().startsWith("video/") === true
-    || media.mime_type?.toLowerCase().startsWith("video/") === true;
-}
 
 function renderImageAttachment(media: MediaAttachment): string {
   if (!media.url) return "";
@@ -2116,6 +2056,7 @@ function renderVideoAttachment(media: MediaAttachment): string {
   if (!videoUrl) return "";
   return `<video src="${escapeHtml(videoUrl)}"${posterUrl ? ` poster="${escapeHtml(posterUrl)}"` : ""} controls playsinline preload="metadata"></video>`;
 }
+
 
 function renderUnsupportedMediaLink(label: string): string {
   return `<span class="milxdy-chat-media-link" role="text">${escapeHtml(label)}</span>`;
@@ -2155,11 +2096,6 @@ function setMediaSource(element: HTMLImageElement, dataUrl: string): void {
   element.src = dataUrl;
 }
 
-function cssEscape(value: string): string {
-  return typeof CSS !== "undefined" && typeof CSS.escape === "function"
-    ? CSS.escape(value)
-    : value.replace(/["\\]/g, "\\$&");
-}
 
 function renderMessageActions(message: ApiMessage): string {
   const open = state.activeMessageActionId === message.id;
@@ -2172,9 +2108,6 @@ function renderMessageActions(message: ApiMessage): string {
   `;
 }
 
-function replyIconSvg(): string {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 5.5h13v9h-7l-5 4v-4h-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
-}
 
 function renderReactions(message: ApiMessage, handleValue: string): string {
   const counts = reactionCounts(message);
@@ -2297,6 +2230,7 @@ function setReplyTo(messageId: MessageId): void {
     author_id: messageAuthorId(message),
     body: message.body || "",
   };
+  chatUxSounds.play("select");
   render();
   state.root?.querySelector<HTMLInputElement>('[data-role="input"]')?.focus();
 }
@@ -2667,14 +2601,6 @@ function validateAttachment(file: File): string {
   return "";
 }
 
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(reader.error || new Error("File read failed"));
-    reader.readAsDataURL(file);
-  });
-}
 
 async function uploadPendingAttachments(): Promise<{ ok: true; images: MediaAttachment[]; video: MediaAttachment | null } | { ok: false; error: string }> {
   const images: MediaAttachment[] = [];

@@ -9,7 +9,7 @@ import {
 import type { ExtensionSettings } from "./shared/types";
 
 // Module-level settings reference, updated by content.ts via setSoundSettings()
-let settings: ExtensionSettings = { mode: "off", whitelistHandles: [], miladyListHandles: [], includeRemiStatsBeetles: true, hideNonMiladyOrBeetlePosts: false, soundEnabled: false, showLevelBadge: true, cardTheme: "full" };
+let settings: ExtensionSettings = { mode: "off", whitelistHandles: [], miladyListHandles: [], includeRemiStatsBeetles: true, hideNonMiladyOrBeetlePosts: false, soundEnabled: false, showLevelBadge: true, cardTheme: "full", maxxerMiladyTreatment: "maxxed", maxxerBeetleTreatment: "maxxed", maxxerOtherTreatment: "neutral", facelordMode: "off", facelordAutoDetect: false, facelordHandles: [], facelordAllowHandles: [], facelordIncludeSelf: false, unfollowSuggestions: false, unfollowKeepHandles: [] };
 
 export function setSoundSettings(next: ExtensionSettings): void {
   settings = next;

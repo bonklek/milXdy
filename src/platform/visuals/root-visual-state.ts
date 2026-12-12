@@ -106,6 +106,7 @@ function applyReskinProfile(profileValue: unknown, visualValue: unknown, profile
   setDatasetValue(root, "milxdyVisualNotificationUnreadTint", String(theme.notificationUnreadTint));
   setDatasetValue(root, "milxdyVisualHideMessageRequestDot", String(theme.hideMessageRequestDot));
   setDatasetValue(root, "milxdyVisualHideBoostButton", String(theme.hideBoostButton));
+  setDatasetValue(root, "milxdyVisualLikeStyle", theme.likeButtonStyle);
   setDatasetValue(root, "milxdyVisualRemistatsBox", String(theme.remistatsBox));
   setDatasetValue(root, "milxdyVisualIncomingPokeGold", String(theme.incomingPokeGold));
   setDatasetValue(root, "milxdyVisualPokePlacement", theme.pokePlacement);

@@ -10,7 +10,7 @@ afterEach(() => vi.unstubAllGlobals());
 beforeEach(async () => {
   vi.resetModules(); vi.clearAllMocks();
   mocks.popup.mockResolvedValue(undefined); mocks.tab.mockResolvedValue({}); mocks.session.mockResolvedValue(undefined);
-  vi.stubGlobal('chrome', { runtime: { id: 'extension-id', getURL: (path: string) => `chrome-extension://extension-id/${path}` }, action: { openPopup: mocks.popup }, tabs: { create: mocks.tab, query: vi.fn().mockResolvedValue([]) }, storage: { session: { set: mocks.session } } });
+  vi.stubGlobal('chrome', { runtime: { id: 'extension-id', getURL: (path: string) => `chrome-extension://extension-id/${path}` }, action: { openPopup: mocks.popup }, tabs: { create: mocks.tab, query: vi.fn().mockResolvedValue([]) }, storage: { onChanged: { addListener: vi.fn() }, session: { set: mocks.session } } });
   await import('./background');
 });
 describe('poke sign-in settings shortcut', () => {

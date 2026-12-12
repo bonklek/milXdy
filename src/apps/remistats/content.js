@@ -17,6 +17,7 @@ import { clearBannerNftLabel, clearBannerOverlay, setBannerNftLabel, transitionB
 import { createProfileBannerController } from "./profile-banner-controller";
 import { createBannerCycleService } from "./banner-cycle-service";
 import { createRemiStatsEffects } from "./runtime-effects.js";
+import { bootProfileSocial, clearProfileSocial, observeFollowListCell, syncProfileSocial } from "./profile-social-view";
 
 // Content script for overlaying user scores on X.com.
 const REMINET_CONTENT_VERSION = 'reminet-poke-direct-2026-06-23';
@@ -905,9 +906,7 @@ function ensureStandalonePokeButton(badge, username) {
   }
 
   const button = createPokeButton(clean, true, badge.dataset.reminetXHandle);
-  if (button) {
-    badge.parentElement.insertBefore(button, badge.nextSibling);
-  }
+  if (button) badge.parentElement.insertBefore(button, badge.nextSibling);
 }
 
 function createProfilePokeSlot(username = '') {
@@ -925,9 +924,7 @@ function fillProfilePokeSlot(slot, username, xHandle = '') {
   const cleanXHandle = cleanExactXHandle(xHandle || slot.dataset.reminetXHandle);
   const button = createPokeButton(clean, true, cleanXHandle);
   slot.replaceChildren();
-  if (button) {
-    slot.appendChild(button);
-  }
+  if (button) slot.appendChild(button);
   if (clean) slot.dataset.reminetUsername = clean;
   if (cleanXHandle) slot.dataset.reminetXHandle = cleanXHandle;
 }
@@ -1005,6 +1002,7 @@ function ensureProfileActionPokeSlot(userNameSection, username = '') {
   if (clean) slot.dataset.reminetXHandle = clean;
   fillProfilePokeSlot(slot, '');
   attachProfileActionPokeSlot(userNameSection, slot);
+  syncProfileSocial(slot, clean);
   return slot;
 }
 
@@ -2464,6 +2462,7 @@ export function boot(context = {}) {
   const bootSignal = lifecycleSignal;
   bootSignal?.addEventListener?.('abort', disable, { once: true });
   addRuntimeDisposable(() => bootSignal?.removeEventListener?.('abort', disable));
+  bootProfileSocial(context);
   init();
 }
 
@@ -2572,7 +2571,7 @@ function observeStorageSettings() {
 export function onSurface(surface) {
   if (!lifecycleActive() || !remistatsEnabled) return;
   if (surface.kind === 'tweet' || surface.kind === 'userCell') {
-    void processSurfaceElement(surface.element, surface.handle);
+    void processSurfaceElement(surface.element, surface.handle); if (surface.kind === 'userCell') observeFollowListCell(surface.element, surface.handle);
   }
   if (surface.kind === 'profile') {
     void reconcileProfileTrophy(surface.handle || profileUsernameFromUrl());
@@ -2587,6 +2586,7 @@ export function onRouteChange(route) {
   if (!lifecycleActive() || !remistatsEnabled || route.href === lastProfileUrl) return;
   lastProfileUrl = route.href;
   resetProfileTrophyBanner();
+  clearProfileSocial();
   processedProfiles.clear();
   incomingPokeCache = null;
   runtimeScheduleScan();
@@ -2648,7 +2648,7 @@ function lifecycleActive() {
 function clearRemiStatsBadges() {
   resetProfileTrophyBanner();
   for (const container of document.querySelectorAll('[data-reminet-flow-text]')) container.removeAttribute('data-reminet-flow-text');
-  for (const node of document.querySelectorAll('[data-reminet-flow-badge], [data-reminet-profile-badge-group], [data-reminet-profile-action-poke-slot], [data-reminet-action-poke-group], [data-reminet-badge-slot], [data-reminet-badge], [data-reminet-tooltip], [data-reminet-standalone-poke]')) {
+  for (const node of document.querySelectorAll('[data-reminet-flow-badge], [data-reminet-profile-badge-group], [data-reminet-profile-action-poke-slot], [data-reminet-profile-friend], [data-reminet-profile-besties], [data-reminet-follow-discovery], [data-reminet-action-poke-group], [data-reminet-badge-slot], [data-reminet-badge], [data-reminet-tooltip], [data-reminet-standalone-poke]')) {
     node.remove();
   }
   for (const node of Array.from(reminetProcessingElements)) {

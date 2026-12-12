@@ -6,6 +6,7 @@ import {
   nextAvailableCraftingSlot,
   sacrificeSlotIsAvailable,
 } from "./reminet-craft-fast-path-logic";
+import { JunkQuickActions } from "./reminet-junk-quick-actions";
 
 const SETTING_ATTRIBUTE = "data-milxdy-reminet-beetle-reduced-motion-setting";
 const PLACEMENT_STATUS_ATTRIBUTE = "data-milxdy-reminet-craft-placement";
@@ -158,6 +159,19 @@ function itemTypeFor(item: Element): string | null {
       5,
     );
     if (value) return value.type;
+  }
+  return null;
+}
+
+function itemCountFor(item: Element): number | null {
+  let fiber = reactFiber(item);
+  for (let depth = 0; fiber && depth < 16; depth++, fiber = fiber.return || null) {
+    const value = findDeep(fiber.memoizedProps, (candidate): candidate is { type: string; count?: number; remainingCount?: number } => {
+      const record = candidate && typeof candidate === "object" ? candidate as Record<string, unknown> : null;
+      return typeof record?.type === "string" && (typeof record.count === "number" || typeof record.remainingCount === "number");
+    }, 5);
+    // Prefer the total count: remainingCount may already exclude staged slots.
+    if (value) return typeof value.count === "number" ? value.count : value.remainingCount ?? null;
   }
   return null;
 }
@@ -353,7 +367,8 @@ export function installReminetCraftFastPath(): () => void {
     autoFillGreenSacrifice(item.closest(".crafting-module")!);
     event.preventDefault(); event.stopImmediatePropagation(); craftActivation.keyboardPlace(item);
   });
-  const sync = () => { if (!craftingEnabled()) craftActivation.dispose(); syncCraftingAndLastRead(); };
+  const junkActions = new JunkQuickActions({ enabled: craftingEnabled, storeFor: craftingStoreFor, itemTypeFor, itemCountFor, setTimer: nativeSetTimeout });
+  const sync = () => { if (!craftingEnabled()) craftActivation.dispose(); syncCraftingAndLastRead(); junkActions.sync(); };
   const preferenceObserver = new MutationObserver(sync);
   preferenceObserver.observe(document.documentElement, { attributes: true, attributeFilter: [SETTING_ATTRIBUTE] });
   const contentObserver = new MutationObserver(sync);
@@ -362,7 +377,7 @@ export function installReminetCraftFastPath(): () => void {
   window.addEventListener("popstate", sync);
   ensureLastReadStyle(); sync();
   return () => {
-    craftActivation.dispose(); preferenceObserver.disconnect(); contentObserver.disconnect();
+    craftActivation.dispose(); junkActions.dispose(); preferenceObserver.disconnect(); contentObserver.disconnect();
     window.removeEventListener("popstate", sync); cleanup.forEach(dispose => dispose());
   };
 }

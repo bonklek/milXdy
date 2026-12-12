@@ -10,6 +10,7 @@ export function visualEditorElements(): Array<HTMLInputElement | HTMLSelectEleme
     "visualMaxxerIntensity",
     "visualMaxxerSeparators",
     "visualPokePlacement",
+    "visualLikeButtonStyle",
     "visualAppWindowStyle",
     "visualTweetPngBorderPalette",
     "visualInterfaceAccentColor", "visualUseRemiliaProfileColor", "visualTweetPngBackgroundColor", "visualTweetPngFontColor",

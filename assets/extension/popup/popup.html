@@ -205,6 +205,7 @@
         <section class="setting-group" aria-label="Feed filters">
           <label class="setting"><span><strong>Hide all video posts</strong><small>Hide X posts containing videos, including videos in quoted posts and GIFs played as video.</small></span><input type="checkbox" data-control="feed.hideVideoPosts"></label>
           <label class="setting"><span><strong>Hide GIF posts from accounts you do not follow</strong><small>Only hides posts with explicit non-followed author data. Followed accounts and unknown follow status stay visible. Disable to restore posts immediately.</small></span><input type="checkbox" data-control="feed.hideNonFollowedGifs"></label>
+          <label class="setting"><span><strong>Pause X videos and GIFs until you play them</strong><small>Stops autoplay on the timeline, threads, profiles, and search. Press play on any video or GIF to watch it. Disable to restore X autoplay.</small></span><input type="checkbox" data-control="media.disableAutoplay"></label>
         </section>
         <section class="setting-group" id="troubleshootingSettings" aria-label="Privacy and diagnostics">
           <div class="setting-group-header">
@@ -421,6 +422,9 @@
           <label class="setting"><span><strong>Details</strong><small>Show RemiStats details on hover.</small></span><input type="checkbox" data-control="remistats.showTooltips"></label>
           <label class="setting"><span><strong>Like→poke</strong><small>When you click X's Like button on a tweet, also poke that user on RemiliaNET.</small></span><input type="checkbox" data-control="remistats.likeAutoPoke"></label>
           <label class="setting"><span><strong>Poke→like</strong><small>After a successful tweet poke, also click X's Like button for that tweet.</small></span><input type="checkbox" data-control="remistats.pokeAutoLike"></label>
+          <label class="setting"><span><strong>Friend status</strong><small>On X profiles, show whether you are friends on RemiNet, with a link to add them on RemiliaNET. Separate from following on X. Visiting a profile sends its handle to the official Remilia API.</small></span><input type="checkbox" data-control="remistats.profileFriendState"></label>
+          <label class="setting"><span><strong>Besties sidebar</strong><small>On X profiles, list up to five of their RemiNet top friends whose X accounts are confirmed by the official directory. Visiting a profile sends its handle to the official Remilia API.</small></span><input type="checkbox" data-control="remistats.profileBesties"></label>
+          <label class="setting"><span><strong>Friend discovery</strong><small>Suggest RemiNet friends from rows you view on your own X Following and Followers lists. Kept only in this browser; matching handles are checked with the official Remilia API. Suggestions link to RemiliaNET and never send requests or change follows.</small></span><input type="checkbox" data-control="remistats.followDiscovery"></label>
         </section>
         <section class="setting-group compact-options-group profile-banner-settings" aria-label="Profile banner">
           <div class="setting-group-header"><h3>Profile banner</h3></div>
@@ -534,6 +538,10 @@
               <h4>Post buttons</h4>
               <label class="setting"><span><strong>Pressed effect</strong><small>Give the Post button a pressed-in appearance when clicked.</small></span><input id="visualPostButtonClickly" type="checkbox"></label>
               <label class="setting"><span><strong>Rounded new-posts</strong><small>Round the new-posts button above the feed.</small></span><input id="visualNewPostsPill" type="checkbox"></label>
+            </div>
+            <div class="compact-appearance-row" data-interface-row="like-button">
+              <h4>Like button</h4>
+              <label class="field"><span>Like style<small>Swap X's heart for an emoji. It stays faded until you like a post, then turns full color. Off keeps X's heart.</small></span><select id="visualLikeButtonStyle"><option value="default">Off (X heart)</option><option value="joycat">Joy cat</option><option value="thumbs-up">Thumbs up</option><option value="heart-eyes">Heart eyes</option><option value="star-eyes">Star eyes</option><option value="hamburger">Hamburger</option><option value="tearing-up">Tearing up</option><option value="salute">Salute</option></select></label>
             </div>
             <div class="compact-appearance-row x-interface-sidebar" data-interface-row="sidebar">
               <h4>Sidebar</h4>

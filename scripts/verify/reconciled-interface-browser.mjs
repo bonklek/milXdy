@@ -1,5 +1,6 @@
+import { closeBrowserFixture } from './close-browser-fixture.mjs';
 import { spawn } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -45,4 +46,4 @@ try {
   const screenshot = await send('Page.captureScreenshot', { format: 'png' });
   await writeFile('internal/issue-review/all-feature-audit/handoffs/reconciled-interface.png', Buffer.from(screenshot.data, 'base64'));
   console.log(JSON.stringify(result, null, 2)); if (!result.passed) process.exitCode = 1;
-} finally { websocket?.close(); child?.kill(); await new Promise(resolve => setTimeout(resolve, 100)); await rm(root, { recursive: true, force: true }); }
+} finally { await closeBrowserFixture({ child, websocket, root }); }

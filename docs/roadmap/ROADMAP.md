@@ -7,15 +7,15 @@ This roadmap is a public planning guide for beta work. It is intentionally not a
 - `0.1.x` releases were early integrated-extension beta releases.
 - `0.2.x` releases are platform beta releases. They can change architecture, app surfaces, packaging expectations, and public product framing without implying final product stability.
 
-## Current Release Candidate
+## Current release
 
-`0.2.5` is the current release candidate. See its [release notes](../releases/RELEASE_NOTES_0.2.5.md) and the descending [changelog](../../CHANGELOG.md) for candidate scope and acceptance boundaries.
+[0.2.5 Reader Voice](https://github.com/bonklek/milXdy/releases/tag/v0.2.5) shipped on December 12, 2026. See the [upgrade instructions](../releases/RELEASE_NOTES_0.2.5.md) before replacing a Chromium installation.
 
 ## Coming Platform Direction: Composable App/Mod System
 
 The long-term goal remains a reviewed composable app system where packages declare surfaces, permissions, assets, settings, privacy notes, performance cost, background services, and lifecycle hooks while sharing milXdy's scanners, schedulers, overlays, and network infrastructure. External installation and stable third-party compatibility remain future work.
 
-## Upcoming: 0.2.5 - Speaking Special
+## Released: 0.2.5 - Reader Voice
 
 Theme: official Remilia connection and API migration, Reader Voice, reviewed
 audio export, richer local sharing, and stronger package boundaries.
@@ -48,7 +48,7 @@ audio export, richer local sharing, and stronger package boundaries.
   reproducibility gates, package-trust evidence, and source-and-built privacy
   scans.
 
-## Planned: 0.2.6 - Social Tuning
+## Upcoming: 0.2.6 - Social Tuning
 
 Theme: Maxxer collection behavior, classifier research, like-button presets, follow suggestions, and X graph discovery.
 
@@ -73,6 +73,13 @@ Theme: Maxxer collection behavior, classifier research, like-button presets, fol
   - offer an explicit add-friend action only after a documented Remilia endpoint,
     delegated scope, and consent behavior are confirmed
   - keep RemiNet friendship visually distinct from native X following and avoid automatic relationship changes
+
+- Playback and usage controls
+  - pause autoplaying X videos and GIFs until the user starts playback
+  - offer local usage reminders and optional discovery cards
+- RemiNet and Miladychan
+  - offer an optional besties sidebar, persistent chat mutes and chat sounds
+  - stage Beetle junk actions for review and add a Miladychan deck view
 
 ## Planned: 0.2.7 - Activity Arcade
 

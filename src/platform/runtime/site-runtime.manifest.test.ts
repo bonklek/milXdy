@@ -67,6 +67,7 @@ describe("multi-site manifest contract", () => {
     expect(contentApps(registry, "x")).toEqual([
       "beetol",
       "composerTools",
+      "feedDiscovery",
       "linkBrowser",
       "miladychanSpotlight",
       "miladymaxxer",
@@ -76,6 +77,7 @@ describe("multi-site manifest contract", () => {
       "remistats",
       "rootVisuals",
       "tweetPng",
+      "usageMonitor",
       "wiki",
       "wikiSidebar",
     ]);

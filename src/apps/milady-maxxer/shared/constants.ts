@@ -1,3 +1,8 @@
+import {
+  DEFAULT_BEETLE_TREATMENT,
+  DEFAULT_MILADY_TREATMENT,
+  DEFAULT_OTHER_TREATMENT,
+} from "./collection-treatment";
 import type {
   CollectedAvatarMap,
   DetectionStats,
@@ -15,6 +20,16 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   soundEnabled: true,
   showLevelBadge: true,
   cardTheme: "full" as const,
+  maxxerMiladyTreatment: DEFAULT_MILADY_TREATMENT,
+  maxxerBeetleTreatment: DEFAULT_BEETLE_TREATMENT,
+  maxxerOtherTreatment: DEFAULT_OTHER_TREATMENT,
+  facelordMode: "off",
+  facelordAutoDetect: false,
+  facelordHandles: [],
+  facelordAllowHandles: [],
+  facelordIncludeSelf: false,
+  unfollowSuggestions: false,
+  unfollowKeepHandles: [],
 };
 
 export const DEFAULT_STATS: DetectionStats = {

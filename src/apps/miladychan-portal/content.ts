@@ -23,6 +23,10 @@ import {
   parseTaggedMediaPost,
 } from "./media-post-schema";
 import { createPortalStorage, loadPortalBootValues } from "./storage";
+import { PortalDeck } from "./portal-deck";
+import { createAddToDeckButton } from "./deck-view";
+import { createPulseSection, createWatchedSection } from "./home-view";
+import { freshWatchedTotal, markWatchedRead, reconcileWatched } from "./watched-threads";
 
 const ROOT_ID = "milxdy-miladychan-root";
 
@@ -78,6 +82,7 @@ let threadGeneration = 0;
 let highlightedPost: HTMLElement | null = null;
 let postHighlightTimer: number | null = null;
 let activationGeneration = 0;
+let deck: PortalDeck | null = null;
 
 export function boot(context?: MilxdyContentAppContext): void {
   if (booted) return;
@@ -100,6 +105,22 @@ export function boot(context?: MilxdyContentAppContext): void {
     watched: { key: WATCHED_THREADS_KEY, apply: (value) => { state.watchedThreads = normalizeWatchedThreads(value); render(); } },
   });
   observeSettings(addRuntimeDisposable);
+  deck = createDeck(context);
+}
+
+function createDeck(context: MilxdyContentAppContext): PortalDeck {
+  const created = new PortalDeck({
+    scheduler: context.scheduler, fetchJson, storage: portalStorage!, isActive: () => lifecycleActive() && state.open,
+    requestRender: () => { if (state.view === "deck") render(); },
+    openThread: (board, threadId) => void openThread(board, threadId),
+    replyInReader: (board, threadId, postId) => void openThread(board, threadId).then(() => focusReplyComposer(postId)),
+    onThreadsLoaded: (threads) => { if (applyWatched(reconcileWatched(state.watchedThreads, threads))) updateDockState(); },
+  });
+  void created.load();
+  const visibilityListener = () => created.handleVisibilityChange();
+  document.addEventListener("visibilitychange", visibilityListener);
+  context.addDisposable(() => document.removeEventListener("visibilitychange", visibilityListener));
+  return created;
 }
 
 export function open(): void {
@@ -123,6 +144,8 @@ export function dispose(): void {
   boardsGeneration += 1;
   boardGeneration += 1;
   threadGeneration += 1;
+  deck?.dispose();
+  deck = null;
   disable();
   state.appFrame?.remove();
   state.appFrame = null;
@@ -241,6 +264,7 @@ function ensureRoot(): void {
         </div>
         <div class="milxdy-chan-header-actions">
           <button type="button" data-role="back" title="Back">‹</button>
+          <button type="button" data-role="deck" title="Deck: follow several boards or threads">Deck</button>
           <button type="button" data-role="open-native" title="Open in new tab" aria-label="Open Miladychan in new tab">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M10 14 20 4M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>
           </button>
@@ -259,8 +283,13 @@ function ensureRoot(): void {
   root.querySelector<HTMLButtonElement>('[data-role="minimize"]')?.addEventListener("click", () => {
     closePanel();
   });
+  root.querySelector<HTMLButtonElement>('[data-role="deck"]')?.addEventListener("click", () => {
+    state.view = "deck";
+    render();
+  });
   root.querySelector<HTMLButtonElement>('[data-role="refresh"]')?.addEventListener("click", () => {
-    if (state.view === "thread" && state.selectedThread) void openThread(state.selectedThread.board, state.selectedThread.id, true);
+    if (state.view === "deck") void deck?.refreshAll();
+    else if (state.view === "thread" && state.selectedThread) void openThread(state.selectedThread.board, state.selectedThread.id, true);
     else if (state.view === "threads") void openBoard(state.selectedBoard, true);
     else void loadBoards(true);
   });
@@ -321,7 +350,7 @@ async function loadBoards(force = false): Promise<void> {
       if (b.id === "all") return -1;
       return b.activeScore - a.activeScore || DEFAULT_BOARDS.indexOf(a.id) - DEFAULT_BOARDS.indexOf(b.id);
     });
-    if (reconcileWatchedThreads(summaries.flatMap((board) => board.threads))) void saveWatchedThreads();
+    applyWatched(reconcileWatched(state.watchedThreads, summaries.flatMap((board) => board.threads)));
     state.lastLoadedAt = Date.now();
   } catch (error) {
     if (lifecycleActive() && generation === boardsGeneration) state.error = errorMessage(error);
@@ -356,7 +385,7 @@ async function openBoard(boardId: string, force = false): Promise<void> {
       error: "",
       threads,
     }));
-    if (reconcileWatchedThreads(threads)) void saveWatchedThreads();
+    applyWatched(reconcileWatched(state.watchedThreads, threads));
   } catch (error) {
     if (lifecycleActive() && generation === boardGeneration) state.error = errorMessage(error);
   } finally {
@@ -384,7 +413,7 @@ async function openThread(boardId: string, threadId: number, force = false): Pro
     const thread = await fetchJson<ChanThread>(`${API_ROOT}/json/boards/${boardId}/${threadId}`);
     if (!lifecycleActive() || generation !== threadGeneration || state.selectedThread?.id !== threadId) return;
     state.selectedThread = thread;
-    if (markWatchedThreadRead(boardId, threadId, thread.post_count)) void saveWatchedThreads();
+    applyWatched(markWatchedRead(state.watchedThreads, boardId, threadId, thread.post_count));
   } catch (error) {
     if (lifecycleActive() && generation === threadGeneration) state.error = errorMessage(error);
   } finally {
@@ -403,6 +432,7 @@ function render(): void {
   root.dataset.minimized = String(state.minimized);
   root.dataset.boardTheme = activeBoardTheme();
   updateDockState();
+  deck?.setVisible(!state.minimized && state.view === "deck");
   const status = root.querySelector<HTMLElement>('[data-role="status"]');
   const back = root.querySelector<HTMLButtonElement>('[data-role="back"]');
   const error = root.querySelector<HTMLElement>('[data-role="error"]');
@@ -422,6 +452,7 @@ function render(): void {
   body.textContent = "";
   if (state.minimized) return;
   if (state.view === "thread") renderThread(body);
+  else if (state.view === "deck") deck?.render(body);
   else if (state.view === "threads") renderThreads(body);
   else renderBoards(body);
 }
@@ -429,6 +460,7 @@ function render(): void {
 function closePanel(): void {
   state.open = false;
   state.minimized = true;
+  deck?.setVisible(false);
   const root = state.root;
   state.root = null;
   updateDockState();
@@ -436,7 +468,7 @@ function closePanel(): void {
 }
 
 function updateDockState(): void {
-  const freshPosts = freshWatchedPostCount();
+  const freshPosts = freshWatchedTotal(state.watchedThreads);
   state.appFrame?.updateDock({
     badgeText: freshPosts ? String(freshPosts) : "",
     title: freshPosts === 1 ? "Miladychan: 1 fresh watched post" : freshPosts ? `Miladychan: ${freshPosts} fresh watched posts` : "Miladychan",
@@ -450,34 +482,10 @@ function currentNativePageUrl(): string {
 }
 
 function renderBoards(body: HTMLElement): void {
-  if (state.watchedThreads.length) {
-    const watched = document.createElement("section");
-    watched.className = "milxdy-chan-watched";
-    const heading = document.createElement("strong");
-    heading.textContent = "Watched threads";
-    const list = document.createElement("div");
-    list.className = "milxdy-chan-watched-list";
-    for (const thread of state.watchedThreads) {
-      const item = document.createElement("div");
-      item.className = "milxdy-chan-watched-item";
-      const open = document.createElement("button");
-      open.type = "button";
-      open.className = "milxdy-chan-watched-open";
-      open.textContent = `/${thread.board}/ ${thread.title || `No. ${thread.threadId}`}`;
-      open.title = `Open /${thread.board}/ No. ${thread.threadId}`;
-      open.addEventListener("click", () => void openThread(thread.board, thread.threadId));
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "milxdy-chan-watched-remove";
-      remove.textContent = "Unwatch";
-      remove.setAttribute("aria-label", `Unwatch /${thread.board}/ No. ${thread.threadId}`);
-      remove.addEventListener("click", () => void unwatchThread(thread.board, thread.threadId));
-      item.append(open, remove);
-      list.append(item);
-    }
-    watched.append(heading, list);
-    body.append(watched);
-  }
+  const homeHandlers = { openThread: (board: string, threadId: number) => void openThread(board, threadId), unwatch: (board: string, threadId: number) => void unwatchThread(board, threadId) };
+  if (state.watchedThreads.length) body.append(createWatchedSection(state.watchedThreads, homeHandlers));
+  const pulse = createPulseSection(state.boards, Math.floor(Date.now() / 1000), homeHandlers);
+  if (pulse) body.append(pulse);
   const list = document.createElement("div");
   list.className = "milxdy-chan-board-list";
   if (state.loadingBoards) list.append(loadingState("Loading boards"));
@@ -510,6 +518,7 @@ function renderThreads(body: HTMLElement): void {
   header.className = "milxdy-chan-section-header";
   header.dataset.boardTheme = boardTheme(state.selectedBoard);
   header.textContent = `/${state.selectedBoard}/ ${board?.title || ""}`;
+  header.append(addToDeckButton({ kind: "board", board: state.selectedBoard }));
   body.append(header);
   body.append(createPostHandoff(state.selectedBoard, null));
   if (state.loadingThreads) body.append(loadingState(`Loading /${state.selectedBoard}/ threads`));
@@ -601,7 +610,7 @@ function renderThread(body: HTMLElement): void {
   boardBack.title = `Back to /${thread.board}/`;
   boardBack.setAttribute("aria-label", boardBack.title);
   boardBack.addEventListener("click", () => void openBoard(thread.board));
-  controls.append(watch, boardBack, jumpToBottom);
+  controls.append(watch, addToDeckButton({ kind: "thread", board: thread.board, threadId: thread.id, title: thread.subject || `No. ${thread.id}` }), boardBack, jumpToBottom);
   titleRow.append(title, controls);
   header.append(titleRow, link);
   body.append(header);
@@ -712,36 +721,14 @@ async function saveWatchedThreads(): Promise<void> {
   }
 }
 
-function reconcileWatchedThreads(threads: ChanThread[]): boolean {
-  let changed = false;
-  const counts = new Map(threads.map((thread) => [`${thread.board}/${thread.id}`, thread.post_count]));
-  state.watchedThreads = state.watchedThreads.map((watched) => {
-    const postCount = counts.get(`${watched.board}/${watched.threadId}`);
-    if (postCount === undefined) return watched;
-    if (watched.latestPostCount === null || watched.seenPostCount === null) {
-      changed = true;
-      return { ...watched, seenPostCount: postCount, latestPostCount: postCount };
-    }
-    if (watched.latestPostCount === postCount) return watched;
-    changed = true;
-    return { ...watched, latestPostCount: postCount };
-  });
-  return changed;
+function applyWatched(update: { watched: WatchedThread[]; changed: boolean }): boolean {
+  state.watchedThreads = update.watched;
+  if (update.changed) void saveWatchedThreads();
+  return update.changed;
 }
 
-function markWatchedThreadRead(board: string, threadId: number, postCount: number): boolean {
-  let changed = false;
-  state.watchedThreads = state.watchedThreads.map((watched) => {
-    if (watched.board !== board || watched.threadId !== threadId) return watched;
-    if (watched.seenPostCount === postCount && watched.latestPostCount === postCount) return watched;
-    changed = true;
-    return { ...watched, seenPostCount: postCount, latestPostCount: postCount };
-  });
-  return changed;
-}
-
-function freshWatchedPostCount(): number {
-  return state.watchedThreads.reduce((total, watched) => total + Math.max(0, (watched.latestPostCount ?? 0) - (watched.seenPostCount ?? 0)), 0);
+function addToDeckButton(column: Parameters<PortalDeck["add"]>[0]): HTMLButtonElement {
+  return createAddToDeckButton(Boolean(deck?.has(column)), column, (next) => deck?.add(next) || "Deck unavailable.");
 }
 
 function jumpToPost(postId: number): void {
@@ -793,7 +780,7 @@ function statusText(): string {
   if (state.loadingThread) return "Loading thread";
   if (state.view === "thread" && state.selectedThread) return `/${state.selectedThread.board}/ No. ${state.selectedThread.id}`;
   if (state.view === "threads") return `/${state.selectedBoard}/`;
-  return "Active boards";
+  return state.view === "deck" ? "Deck" : "Active boards";
 }
 
 function activeBoardTheme(): BoardTheme {

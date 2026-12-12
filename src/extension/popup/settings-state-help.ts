@@ -15,6 +15,10 @@ const explicitStatements: Record<string, readonly [string, string]> = {
     "Does not read @handles; reads display names instead.",
     "Reads @handles instead of display names.",
   ],
+  "remistats.followDiscovery": [
+    "Does not read your X follow lists or suggest RemiNet friends; any saved local follow graph is deleted.",
+    "Suggests RemiNet friends from rows you view on your own X Following and Followers lists, stored only in this browser and checked through the official Remilia API.",
+  ],
   "remistats.likeAutoPoke": [
     "Does not poke the author on RemiliaNET when you like a post on X.",
     "Pokes the author on RemiliaNET when you like a post on X.",
@@ -22,6 +26,14 @@ const explicitStatements: Record<string, readonly [string, string]> = {
   "remistats.pokeAutoLike": [
     "Does not like the post on X after a successful RemiliaNET poke.",
     "Likes the post on X after a successful RemiliaNET poke.",
+  ],
+  "remistats.profileBesties": [
+    "Does not show RemiNet besties on X profiles.",
+    "Shows up to five RemiNet top friends with confirmed X accounts in the X sidebar, through the official Remilia API.",
+  ],
+  "remistats.profileFriendState": [
+    "Does not check RemiNet friend status on X profiles.",
+    "Shows RemiNet friend status on X profiles through the official Remilia API; friendship is separate from following on X.",
   ],
   "wiki.maxLinksPerPostEnabled": [
     "Does not limit wiki links per post to the saved maximum.",

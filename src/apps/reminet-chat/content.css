@@ -1657,3 +1657,106 @@ html[style*="color-scheme: dark"] .milxdy-chat-pseudo-copy span {
   opacity: .45;
   cursor: not-allowed;
 }
+
+/* reminet-mute add-on (#238) */
+.milxdy-chat-header [data-role="mute"][data-state="on"] {
+  border-color: var(--rn-accent);
+  color: var(--rn-link);
+}
+
+.milxdy-chat-header [data-role="mute"][data-state="paused"] {
+  opacity: 0.75;
+}
+
+.milxdy-chat-mute-panel {
+  display: grid;
+  gap: 6px;
+  max-height: 45%;
+  overflow: auto;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rn-border);
+  background: var(--rn-surface-2);
+  color: var(--rn-text);
+  font-family: var(--rn-font-text);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.milxdy-chat-mute-panel[hidden] {
+  display: none;
+}
+
+.milxdy-chat-mute-panel p {
+  margin: 0;
+}
+
+.milxdy-chat-mute-hint,
+.milxdy-chat-mute-list small,
+.milxdy-chat-mute-empty {
+  color: var(--rn-muted);
+}
+
+.milxdy-chat-mute-row,
+.milxdy-chat-mute-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.milxdy-chat-mute-form input[type="text"] {
+  flex: 1 1 120px;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--rn-border);
+  border-radius: 4px;
+  background: var(--rn-surface-1);
+  color: var(--rn-text);
+  font: inherit;
+}
+
+.milxdy-chat-mute-list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.milxdy-chat-mute-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.milxdy-chat-mute-panel button,
+.milxdy-chat-mute-author {
+  padding: 1px 7px;
+  border: 1px solid var(--rn-border);
+  border-radius: 4px;
+  background: var(--rn-surface-3);
+  color: var(--rn-text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.milxdy-chat-mute-author {
+  opacity: 0;
+}
+
+.milxdy-chat-message-group:hover .milxdy-chat-mute-author,
+.milxdy-chat-mute-author:focus-visible {
+  opacity: 1;
+}
+
+.milxdy-chat-mute-panel :focus-visible,
+.milxdy-chat-mute-author:focus-visible {
+  outline: 2px solid var(--rn-accent);
+  outline-offset: 1px;
+}
+
+.milxdy-chat-mute-status {
+  font-weight: 600;
+}

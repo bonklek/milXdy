@@ -1,5 +1,6 @@
 import { installNativeCheeseStreakFeedback } from "./reminet-cheese-streak";
 import { startReminetLegacySocketBridge } from "./reminet-chat-legacy-socket";
+import { installReminetSiteChatMute } from "./reminet-chat-mute-site";
 import {
   beetleConnectorIsActive,
   createNativeBeetleAccelerationCss,
@@ -406,7 +407,10 @@ function observeBeetleRouteChanges(): void {
   beetleRouteObserverTimer = setInterval(observeCurrentRoute, 250);
 }
 
+const disposeSiteChatMute = installReminetSiteChatMute();
+
 window.addEventListener("pagehide", () => {
+  disposeSiteChatMute();
   stopNativeBeetleActionObservation();
   releaseNativeBeetleAcceleration();
   if (beetleRouteObserverTimer !== null) clearInterval(beetleRouteObserverTimer);

@@ -241,6 +241,35 @@ the pending attachment remains available for user-controlled retry.
 The legacy `/api/chats/1/messages` history route and public socket-preparation
 message are removed; the socket supplies body-free reconciliation hints only.
 
+## RemiNet Friend Status
+
+The optional RemiStats **Friend status** setting is off by default. When it is
+on, opening an X profile sends that profile's X handle to the extension
+background. The background resolves the handle with the official
+`POST /api/v1/directory/resolve` endpoint and reads
+`GET /api/v1/users/{username}` with your delegated token to get
+`viewerContext.areFriends`. The page receives only a state label and the
+matched RemiliaNET username. milXdy does not send friend requests. The add
+action opens the public RemiliaNET profile page.
+
+The optional **Besties sidebar** setting is also off by default. When it is
+on, the background additionally reads the profile owner's displayed top friends
+and up to five of those friends' public profiles, then confirms their X handles
+with one directory request. The page receives only confirmed display names,
+X handles, RemiNet usernames, and Remilia-hosted avatar URLs.
+
+The optional **Friend discovery** setting is also off by default. When it is
+on, milXdy reads only the rows X has already rendered on your own Following
+and Followers lists: each row's X handle and whether X shows **Following** and
+**Follows you**. It keeps a local follow graph in extension local storage (up
+to 1,500 handles, their RemiNet matches and friend state, and dismissed
+suggestions). The background checks those handles with
+`POST /api/v1/directory/resolve` (at most 100 per refresh) and reads
+`GET /api/v1/users/{username}` for at most five matches per refresh. milXdy
+does not call X APIs, read other people's follow lists, or follow, unfollow,
+or send friend requests. **Clear** in the panel, or turning the setting off,
+deletes the stored graph.
+
 ## RemiStats Images
 
 RemiStats may show profile images from pfp.remilia.net in tooltips and Milady Maker NFT banner images from miladymaker.net/banners/nft on profile surfaces. These are image-only requests. Milady Maker banner fetches are routed through the extension background allowlist and do not include account credentials or cookies.

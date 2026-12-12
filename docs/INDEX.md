@@ -30,6 +30,7 @@
 - [RemiStats](guides/remistats.md)
 - [Root visual enhancements](guides/root-visual-enhancements.md)
 - [Music](guides/music.md)
+- [Usage Monitor](guides/usage-monitor.md)
 - [All feature guides](guides/README.md)
 
 ## Build an add-on
@@ -79,5 +80,6 @@
 - [0.1.2 release notes](releases/RELEASE_NOTES_0.1.2.md)
 - [Post-reading standalone reference](reference/POST_READING_STANDALONE.md)
 - [Max profile benchmark](reference/MAX_PROFILE_BENCHMARK.md)
+- [Maxxer unfollow suggestions investigation](reference/MAXXER_UNFOLLOW_SUGGESTIONS.md)
 
 For the complete release history, see the root [CHANGELOG](../CHANGELOG.md).

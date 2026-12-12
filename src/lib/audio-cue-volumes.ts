@@ -7,11 +7,15 @@ export function normalizeCueVolume(value: unknown, fallback = 1): number {
   const numeric = Number(value);
   return Number.isFinite(numeric) ? Math.max(0, Math.min(2, numeric)) : fallback;
 }
+/** The opt-in Usage Monitor "calm" preset silences cue sounds without touching saved gains. */
+function calmPresetActive(): boolean {
+  return globalThis.document?.documentElement?.getAttribute?.("data-milxdy-usage-preset") === "calm";
+}
 /** Independent saved gains: disabling a cue never resets its preference. */
 export class AudioCueVolumes {
   constructor(private cues: readonly AudioCue[] = AUDIO_CUES) {}
   private values = new Map<AudioCue, number>();
-  get(cue: AudioCue): number { return this.values.get(cue) ?? 1; }
+  get(cue: AudioCue): number { return calmPresetActive() ? 0 : this.values.get(cue) ?? 1; }
   async start(addDisposable: (dispose: () => void) => void, storage: AppStorageArea): Promise<void> {
     let active = true;
     const changed = new Set<AudioCue>();

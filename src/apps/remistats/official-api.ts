@@ -353,7 +353,7 @@ export class RemiStatsOfficialService {
 
 
 
-  private async activeAuthUsername(): Promise<string> {
+  async activeAuthUsername(): Promise<string> {
     const authStatus = await this.getAuthStatus();
     // `missing-scope` still represents an authenticated credential with a
     // verified OIDC identity. Let each shared API client method enforce its

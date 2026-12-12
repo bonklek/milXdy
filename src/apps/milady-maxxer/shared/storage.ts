@@ -5,6 +5,8 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_STATS,
 } from "./constants";
+import { isMatchTreatment, isOtherTreatment } from "./collection-treatment";
+import { isFacelordMode } from "./facelord";
 import type {
   CollectedAvatarMap,
   DetectionStats,
@@ -34,6 +36,16 @@ export async function loadSettings(): Promise<ExtensionSettings> {
     soundEnabled: DEFAULT_SETTINGS.soundEnabled,
     showLevelBadge: DEFAULT_SETTINGS.showLevelBadge,
     cardTheme: DEFAULT_SETTINGS.cardTheme,
+    maxxerMiladyTreatment: DEFAULT_SETTINGS.maxxerMiladyTreatment,
+    maxxerBeetleTreatment: DEFAULT_SETTINGS.maxxerBeetleTreatment,
+    maxxerOtherTreatment: DEFAULT_SETTINGS.maxxerOtherTreatment,
+    facelordMode: DEFAULT_SETTINGS.facelordMode,
+    facelordAutoDetect: DEFAULT_SETTINGS.facelordAutoDetect,
+    facelordHandles: DEFAULT_SETTINGS.facelordHandles,
+    facelordAllowHandles: DEFAULT_SETTINGS.facelordAllowHandles,
+    facelordIncludeSelf: DEFAULT_SETTINGS.facelordIncludeSelf,
+    unfollowSuggestions: DEFAULT_SETTINGS.unfollowSuggestions,
+    unfollowKeepHandles: DEFAULT_SETTINGS.unfollowKeepHandles,
   });
   return {
     mode: isMode(stored.mode) ? stored.mode : DEFAULT_SETTINGS.mode,
@@ -44,6 +56,16 @@ export async function loadSettings(): Promise<ExtensionSettings> {
     soundEnabled: typeof stored.soundEnabled === "boolean" ? stored.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
     showLevelBadge: typeof stored.showLevelBadge === "boolean" ? stored.showLevelBadge : DEFAULT_SETTINGS.showLevelBadge,
     cardTheme: isCardTheme(stored.cardTheme) ? stored.cardTheme : DEFAULT_SETTINGS.cardTheme,
+    maxxerMiladyTreatment: isMatchTreatment(stored.maxxerMiladyTreatment) ? stored.maxxerMiladyTreatment : DEFAULT_SETTINGS.maxxerMiladyTreatment,
+    maxxerBeetleTreatment: isMatchTreatment(stored.maxxerBeetleTreatment) ? stored.maxxerBeetleTreatment : DEFAULT_SETTINGS.maxxerBeetleTreatment,
+    maxxerOtherTreatment: isOtherTreatment(stored.maxxerOtherTreatment) ? stored.maxxerOtherTreatment : DEFAULT_SETTINGS.maxxerOtherTreatment,
+    facelordMode: isFacelordMode(stored.facelordMode) ? stored.facelordMode : DEFAULT_SETTINGS.facelordMode,
+    facelordAutoDetect: stored.facelordAutoDetect === true,
+    facelordHandles: normalizeWhitelistHandles(stored.facelordHandles),
+    facelordAllowHandles: normalizeWhitelistHandles(stored.facelordAllowHandles),
+    facelordIncludeSelf: stored.facelordIncludeSelf === true,
+    unfollowSuggestions: stored.unfollowSuggestions === true,
+    unfollowKeepHandles: normalizeWhitelistHandles(stored.unfollowKeepHandles),
   };
 }
 
@@ -57,8 +79,40 @@ export async function saveSettings(settings: ExtensionSettings): Promise<void> {
     soundEnabled: settings.soundEnabled,
     showLevelBadge: settings.showLevelBadge,
     cardTheme: settings.cardTheme,
+    maxxerMiladyTreatment: settings.maxxerMiladyTreatment,
+    maxxerBeetleTreatment: settings.maxxerBeetleTreatment,
+    maxxerOtherTreatment: settings.maxxerOtherTreatment,
+    facelordMode: settings.facelordMode,
+    facelordAutoDetect: settings.facelordAutoDetect,
+    facelordHandles: normalizeWhitelistHandles(settings.facelordHandles),
+    facelordAllowHandles: normalizeWhitelistHandles(settings.facelordAllowHandles),
+    facelordIncludeSelf: settings.facelordIncludeSelf,
+    unfollowSuggestions: settings.unfollowSuggestions,
+    unfollowKeepHandles: normalizeWhitelistHandles(settings.unfollowKeepHandles),
   });
 }
+
+/** Sync keys whose change should rebuild the content-script settings snapshot. */
+export const SETTINGS_SYNC_KEYS: readonly (keyof ExtensionSettings)[] = [
+  "mode",
+  "whitelistHandles",
+  "miladyListHandles",
+  "includeRemiStatsBeetles",
+  "hideNonMiladyOrBeetlePosts",
+  "soundEnabled",
+  "showLevelBadge",
+  "cardTheme",
+  "maxxerMiladyTreatment",
+  "maxxerBeetleTreatment",
+  "maxxerOtherTreatment",
+  "facelordMode",
+  "facelordAutoDetect",
+  "facelordHandles",
+  "facelordAllowHandles",
+  "facelordIncludeSelf",
+  "unfollowSuggestions",
+  "unfollowKeepHandles",
+];
 
 export async function loadStats(scope?: MaxxerAccountScope): Promise<DetectionStats> {
   const key = storageKeyForScope(LEGACY_STATS_KEY, scope);

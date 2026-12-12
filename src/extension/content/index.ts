@@ -1,4 +1,5 @@
 import { setupFeedMediaFilters } from "../../platform/runtime/feed-media-filters";
+import { setupMediaAutoplayGuard } from "../../platform/runtime/media-autoplay-guard";
 import { createContentRuntime } from "../../platform/runtime/content-runtime";
 import { FIRST_PARTY_APPS } from "../../platform/app-sdk/first-party-registry";
 import { setupMaxProfileBenchmark } from "../../platform/diagnostics/max-profile-benchmark";
@@ -58,6 +59,7 @@ function removeStaleMilxdyUi(): void {
 async function bootFeatures(): Promise<void> {
   if (!runtimeSite || !contentRuntime) return;
   if (runtimeSite.id === "x") {
+    await setupMediaAutoplayGuard();
     await Promise.all([
       setupRootVisualState(),
       remistatsApp?.isEnabled() ?? Promise.resolve(false),

@@ -11,23 +11,22 @@
     "scripts/build/build-extension.mjs": 549,
     "scripts/packages/compose-local-app-packages.mjs": 2003,
     "scripts/packages/verify-local-app-trust-gates.mjs": 1082,
-    "scripts/verify/app-sdk-compliance.mjs": 639,
+    "scripts/verify/app-sdk-compliance.mjs": 621,
     "src/apps/beetol/content.js": 847,
-    "src/apps/milady-maxxer/content.ts": 1944,
-    "src/apps/milady-maxxer/effects.ts": 508,
+    "src/apps/milady-maxxer/content.ts": 1937,
     "src/apps/milady-maxxer/styles.ts": 1916,
-    "src/apps/miladychan-portal/content.ts": 854,
+    "src/apps/miladychan-portal/content.ts": 841,
     "src/apps/music/content.ts": 3137,
     "src/apps/post-reading/content.ts": 2410,
     "src/apps/post-reading/player.ts": 777,
-    "src/apps/reminet-chat/content.ts": 2622,
+    "src/apps/reminet-chat/content.ts": 2550,
     "src/apps/remistats/content.js": 2359,
     "src/apps/root-visuals/content.ts": 791,
     "src/apps/wiki-links/content.ts": 1176,
     "src/apps/wiki-sidebar/content.ts": 957,
     "src/apps/wiki-sidebar/frameContent.ts": 994,
     "src/extension/background/index.ts": 1175,
-    "src/extension/popup/index.ts": 2353,
+    "src/extension/popup/index.ts": 2347,
     "src/platform/overlay/app-layout.ts": 798,
     "src/platform/runtime/content-runtime.ts": 4300,
     "src/platform/scanner/twitter-scanner.ts": 670
@@ -45,9 +44,9 @@
     "sdk/testing/app-harness.mjs:createAppHarness#1": 120,
     "src/apps/beetol/content.js:mountBeetolGame#1": 816,
     "src/apps/link-browser/content.ts:injectStyles#1": 154,
-    "src/apps/milady-maxxer/content.ts:processTweet#1": 135,
+    "src/apps/milady-maxxer/content.ts:processTweet#1": 134,
     "src/apps/milady-maxxer/content.ts:processDirectMessage#1": 97,
-    "src/apps/milady-maxxer/effects.ts:applyMode#1": 137,
+    "src/apps/milady-maxxer/effects.ts:applyMode#1": 130,
     "src/apps/milady-maxxer/styles.ts:injectStyles#1": 1915,
     "src/apps/music/content.ts:renderPlayer#1": 88,
     "src/apps/post-reading/content.ts:boot#1": 165,
@@ -143,7 +142,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 1944
+      "maximumLogicalLines": 1937
     },
     {
       "id": "existing-emergency-src-apps-milady-maxxer-styles-ts",
@@ -165,7 +164,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 854
+      "maximumLogicalLines": 841
     },
     {
       "id": "existing-emergency-src-apps-music-content-ts",
@@ -198,7 +197,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2622
+      "maximumLogicalLines": 2550
     },
     {
       "id": "existing-emergency-src-apps-remistats-content-js",
@@ -264,7 +263,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2353
+      "maximumLogicalLines": 2347
     },
     {
       "id": "existing-emergency-src-platform-runtime-content-runtime-ts",

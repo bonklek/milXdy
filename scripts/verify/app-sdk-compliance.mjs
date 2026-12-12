@@ -4,6 +4,8 @@ import path from "node:path";
 import { verifyAppMessageAuthorizationWiring } from "./app-message-authorization-wiring.mjs";
 import { verifyLifecycleAndSiteMetadata as verifyLifecycleMetadataChecks } from "./app-sdk-lifecycle-metadata.mjs";
 import { verifyPlatformContract as verifyPlatformContractChecks } from "./app-sdk-platform-contract.mjs";
+import { lifecycleExports, resolveEntrySource } from "./app-sdk-entry-source.mjs";
+import { textListControlErrors } from "./text-list-control.mjs";
 
 const registryPath = "src/platform/app-sdk/first-party-apps.json";
 const registry = JSON.parse(await readFile(registryPath, "utf8"));
@@ -50,7 +52,7 @@ const validSettingRoles = new Set(["preference", "enablement", "open", "reset"])
 const appsAndFeaturesAppRoles = new Set(["enablement", "open", "reset"]);
 const validSettingAreas = new Set(["local", "sync"]);
 const validResetBehaviors = new Set(["removeKey", "restoreDefault", "restoreAppDefault", "custom"]);
-const validControlTypes = new Set(["toggle", "select", "segmented", "slider", "number", "text", "textarea", "action", "status"]);
+const validControlTypes = new Set(["toggle", "select", "segmented", "slider", "number", "text", "textarea", "textList", "action", "status"]);
 const validDynamicOptionProviders = new Set(["webSpeechVoices"]);
 const validDynamicOptionPortability = new Set(["browserProfile", "machineLocal"]);
 const requiredManifestFields = ["id", "name", "version", "description", "contentEntry", "defaultEnabled", "storageKeys", "surfaces", "cost", "loadTriggers", "hub"];
@@ -224,6 +226,7 @@ function verifyStorageAndSettings(app) {
       warn(`${app.id}:${setting.id}: setting storage key is not declared in storageKeys.${setting.storage.area}`);
     }
     if (!setting.control || !validControlTypes.has(setting.control.type)) fail(`${app.id}:${setting.id}: invalid control metadata`);
+    for (const error of textListControlErrors(setting)) fail(`${app.id}:${setting.id}: ${error}`);
     const selectLikeControl = setting.control?.type === "select" || setting.control?.type === "segmented";
     const hasStaticOptions = Array.isArray(setting.control?.options);
     const hasDynamicOptions = hasValidDynamicOptions(setting.control?.dynamicOptions);
@@ -573,29 +576,6 @@ function directRuntimeBridgeWarning(appId, file, source, kind) {
   }
   const label = appId || file;
   return `${label}: transitional/internal chrome.runtime.connect port bypasses App SDK message metadata; keep scoped to documented streaming bridges`;
-}
-
-async function resolveEntrySource(entryPoint) {
-  const entry = await readFile(entryPoint, "utf8");
-  const exportMatches = Array.from(entry.matchAll(/export\s+\*\s+from\s+["']([^"']+)["']/g));
-  const exportAll = exportMatches.find((match) => /\/content(?:\.[jt]s)?$/.test(match[1]));
-  if (!exportAll) return entryPoint;
-  const target = exportAll[1];
-  if (/\.[cm]?[jt]s$/.test(target)) {
-    const withExtension = path.normalize(path.join(path.dirname(entryPoint), target));
-    return existsSync(withExtension) ? withExtension : withExtension.replace(/\.js$/, ".ts");
-  }
-  const resolved = path.normalize(path.join(path.dirname(entryPoint), `${target}.ts`));
-  if (existsSync(resolved)) return resolved;
-  const jsResolved = path.normalize(path.join(path.dirname(entryPoint), `${target}.js`));
-  return existsSync(jsResolved) ? jsResolved : resolved;
-}
-
-function lifecycleExports(source) {
-  const names = new Set();
-  const regex = /export\s+(?:async\s+)?function\s+([A-Za-z0-9_]+)/g;
-  for (const match of source.matchAll(regex)) names.add(match[1]);
-  return names;
 }
 
 function backgroundMessageTypes(source) {

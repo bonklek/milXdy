@@ -14,6 +14,7 @@ import {
   USER_NAME,
 } from "./selectors";
 import type { ExtensionSettings } from "./shared/types";
+import { applyNonMatchTreatment, clearPlaceholder, clearPostTreatment, prepareMiladyPostView, revealed } from "./post-treatment";
 
 // ---------------------------------------------------------------------------
 // Context passed in from content.ts so effects can read shared state without
@@ -29,6 +30,7 @@ export interface EffectsContext {
   onUnlike: (handle: string) => void;
   onAddToMiladyList: (handle: string) => void;
   onRemoveFromMiladyList: (handle: string) => void;
+  onFacelordAllow: (handle: string) => void;
   isAccountCaught: (handle: string) => boolean;
   getAccountPostsLiked: (handle: string) => number;
 }
@@ -37,10 +39,9 @@ export interface EffectsContext {
 // Module-level state
 // ---------------------------------------------------------------------------
 
-const placeholders = new WeakMap<HTMLElement, HTMLDivElement>();
 const levelBadges = new WeakMap<HTMLElement, HTMLSpanElement>();
 const miladyListButtons = new WeakMap<HTMLElement, HTMLButtonElement>();
-export const revealed = new WeakMap<HTMLElement, string>();
+export { revealed };
 let miladyLikesThisSession = 0;
 const countedLikes = new WeakSet<HTMLElement>();
 const xpCreditedKeys = new Set<string>();
@@ -157,18 +158,10 @@ export function clearVisualState(tweet: HTMLElement): void {
   delete tweet.dataset.miladymaxxerRetweeted;
 }
 
-export function clearPlaceholder(tweet: HTMLElement): void {
-  const placeholder = placeholders.get(tweet);
-  if (placeholder) {
-    placeholder.remove();
-    placeholders.delete(tweet);
-  }
-}
-
 export function clearEffects(tweet: HTMLElement): void {
   clearVisualState(tweet);
   delete tweet.dataset.miladymaxxerDebug;
-  clearPlaceholder(tweet);
+  clearPostTreatment(tweet);
   tweet.style.display = "";
 }
 
@@ -435,36 +428,6 @@ export function triggerLevelUpAnimation(tweet: HTMLElement): void {
   }, { once: true });
 }
 
-export function applyHiddenState(ctx: EffectsContext, tweet: HTMLElement): void {
-  let placeholder = placeholders.get(tweet);
-  if (!placeholder) {
-    placeholder = document.createElement("div");
-    placeholder.className = "miladymaxxer-placeholder";
-    const label = document.createElement("span");
-    label.textContent = "Milady post hidden";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Show";
-    button.addEventListener("click", () => {
-      const normalizedUrl = ctx.processed.get(tweet);
-      if (normalizedUrl) {
-        revealed.set(tweet, normalizedUrl);
-      }
-      tweet.style.display = "";
-      placeholder?.remove();
-      placeholders.delete(tweet);
-    });
-    placeholder.append(label, button);
-    placeholders.set(tweet, placeholder);
-  }
-
-  if (!placeholder.isConnected) {
-    tweet.insertAdjacentElement("beforebegin", placeholder);
-  }
-
-  tweet.style.display = "none";
-}
-
 export function applyMode(ctx: EffectsContext, tweet: HTMLElement, normalizedUrl?: string): void {
   if (document.documentElement.dataset.milxdyVisualDisableMaxxer === "true") {
     clearEffects(tweet);
@@ -479,13 +442,14 @@ export function applyMode(ctx: EffectsContext, tweet: HTMLElement, normalizedUrl
   const allowPostHighlight = fullAppearanceActive();
 
   switch (ctx.settings.mode) {
-    case "milady":
-      // Enhance milady posts, diminish non-milady posts
-      clearPlaceholder(tweet);
+    case "milady": {
+      // Enhance milady posts; other posts follow the collection settings (#15, #19)
+      const view = prepareMiladyPostView(ctx, tweet, isMatch, isSelf, () => isMiladyReplyContext(tweet));
       tweet.style.display = "";
       if (isMatch) {
+        const theme = view.cardTheme;
         // Card theming off — skip visual effects but keep XP/catch
-        if (ctx.settings.cardTheme === "off" || !allowPostHighlight) {
+        if (theme === "off" || !allowPostHighlight) {
           delete tweet.dataset.miladymaxxerEffect;
         } else {
           tweet.dataset.miladymaxxerEffect = "milady";
@@ -513,7 +477,6 @@ export function applyMode(ctx: EffectsContext, tweet: HTMLElement, normalizedUrl
         const handle_ = tweet.dataset.miladymaxxerHandle;
         const isCaught = handle_ ? ctx.isAccountCaught(handle_) : false;
         const postsLiked_ = handle_ ? ctx.getAccountPostsLiked(handle_) : 0;
-        const theme = ctx.settings.cardTheme ?? "full";
         if (theme === "off" || theme === "silver-only") {
           // Force all milady cards to silver
           tweet.dataset.miladymaxxerUncaught = "true";
@@ -590,23 +553,16 @@ export function applyMode(ctx: EffectsContext, tweet: HTMLElement, normalizedUrl
       }
       removeLevelBadge(tweet);
       updateMiladyListButton(ctx, tweet);
-      if (ctx.settings.hideNonMiladyOrBeetlePosts && !isMiladyReplyContext(tweet)) {
-        tweet.style.display = "none";
-        return;
-      }
-      if (miladyOnly && !isAllowedMiladyOnlyContext(tweet)) {
-        tweet.style.display = "none";
-        return;
-      }
-      tweet.dataset.miladymaxxerEffect = "diminish";
+      if (applyNonMatchTreatment(ctx, tweet, view, miladyOnly)) return;
       delete tweet.dataset.miladymaxxerThread;
       delete tweet.dataset.miladymaxxerNoLikes;
       delete tweet.dataset.miladymaxxerLiked;
       return;
+    }
     case "debug":
       removeLevelBadge(tweet);
       removeMiladyListButton(tweet);
-      clearPlaceholder(tweet);
+      clearPostTreatment(tweet);
       applyDebugState(tweet);
       tweet.style.display = "";
       return;
@@ -614,17 +570,7 @@ export function applyMode(ctx: EffectsContext, tweet: HTMLElement, normalizedUrl
     default:
       removeLevelBadge(tweet);
       removeMiladyListButton(tweet);
-      clearPlaceholder(tweet);
+      clearPostTreatment(tweet);
       tweet.style.display = "";
   }
-}
-
-function isAllowedMiladyOnlyContext(tweet: HTMLElement): boolean {
-  if (/\/status\//.test(window.location.pathname)) return true;
-  if (tweet.querySelector('[data-testid="quoteTweet"]')) return true;
-  if (tweet.querySelector('a[href*="/status/"]')) {
-    const replyText = tweet.textContent || "";
-    if (/replying to/i.test(replyText)) return true;
-  }
-  return false;
 }

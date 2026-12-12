@@ -1936,6 +1936,41 @@ html[data-milxdy-visual-hide-boost-button="true"] article [role="group"] a[href^
   display: none !important;
 }
 
+/* Opt-in emoji like styles (#32). Pure CSS keyed off one root attribute, so X
+   re-renders need no per-post work. The native button, its aria-label, count,
+   and click handling are untouched: only the heart glyph is visually swapped.
+   X flips data-testid like -> unlike on the same element, so the filter/opacity
+   transition carries the faded-to-colorful change. "default" matches nothing. */
+html[data-milxdy-visual-like-style="joycat"] { --milxdy-like-glyph: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ctext x="50" y="50" dominant-baseline="central" text-anchor="middle" font-size="86" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif"%3E%F0%9F%98%B9%3C/text%3E%3C/svg%3E'); }
+html[data-milxdy-visual-like-style="thumbs-up"] { --milxdy-like-glyph: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ctext x="50" y="50" dominant-baseline="central" text-anchor="middle" font-size="86" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif"%3E%F0%9F%91%8D%3C/text%3E%3C/svg%3E'); }
+html[data-milxdy-visual-like-style="heart-eyes"] { --milxdy-like-glyph: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ctext x="50" y="50" dominant-baseline="central" text-anchor="middle" font-size="86" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif"%3E%F0%9F%98%8D%3C/text%3E%3C/svg%3E'); }
+html[data-milxdy-visual-like-style="star-eyes"] { --milxdy-like-glyph: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ctext x="50" y="50" dominant-baseline="central" text-anchor="middle" font-size="86" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif"%3E%F0%9F%A4%A9%3C/text%3E%3C/svg%3E'); }
+html[data-milxdy-visual-like-style="hamburger"] { --milxdy-like-glyph: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ctext x="50" y="50" dominant-baseline="central" text-anchor="middle" font-size="86" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif"%3E%F0%9F%8D%94%3C/text%3E%3C/svg%3E'); }
+html[data-milxdy-visual-like-style="tearing-up"] { --milxdy-like-glyph: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ctext x="50" y="50" dominant-baseline="central" text-anchor="middle" font-size="86" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif"%3E%F0%9F%A5%B9%3C/text%3E%3C/svg%3E'); }
+html[data-milxdy-visual-like-style="salute"] { --milxdy-like-glyph: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Ctext x="50" y="50" dominant-baseline="central" text-anchor="middle" font-size="86" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif"%3E%F0%9F%AB%A1%3C/text%3E%3C/svg%3E'); }
+html[data-milxdy-visual-like-style]:not([data-milxdy-visual-like-style="default"]) article :is([data-testid="like"], [data-testid="unlike"]) svg {
+  background: var(--milxdy-like-glyph) center / contain no-repeat !important;
+  filter: grayscale(1) !important;
+  opacity: 0.55 !important;
+  transition: filter 180ms ease, opacity 180ms ease !important;
+}
+html[data-milxdy-visual-like-style]:not([data-milxdy-visual-like-style="default"]) article :is([data-testid="like"], [data-testid="unlike"]) svg > * {
+  opacity: 0 !important;
+}
+html[data-milxdy-visual-like-style]:not([data-milxdy-visual-like-style="default"]) article [data-testid="like"]:is(:hover, :focus-visible) svg {
+  filter: grayscale(0.35) !important;
+  opacity: 0.85 !important;
+}
+html[data-milxdy-visual-like-style]:not([data-milxdy-visual-like-style="default"]) article [data-testid="unlike"] svg {
+  filter: none !important;
+  opacity: 1 !important;
+}
+@media (forced-colors: active) {
+  html[data-milxdy-visual-like-style]:not([data-milxdy-visual-like-style="default"]) article :is([data-testid="like"], [data-testid="unlike"]) svg {
+    forced-color-adjust: none;
+  }
+}
+
 /* X paints its native hover background on the inner navigation wrapper. */
 html[data-milxdy-reskin-profile] header[role="banner"] nav :is(a, button, [role="button"]) > div {
   border-radius: 0 !important;

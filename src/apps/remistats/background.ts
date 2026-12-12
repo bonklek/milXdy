@@ -4,6 +4,8 @@ import { registerBackgroundMessageHandlers } from "../../platform/background/rou
 import { openRemiliaLoginSettings } from "../../platform/background/remilia-login-settings";
 import { getRemiliaAuthStatus } from "../../platform/auth/remilia-auth";
 import { RemiStatsOfficialService, type RemiStatsStorage } from "./official-api";
+import { RemiStatsProfileSocialService } from "./profile-social";
+import { createFollowDiscoveryService, handleFollowDiscoveryMessage, isFollowDiscoveryMessage, type FollowDiscoveryMessage } from "./follow-discovery-background";
 
 const REMISTATS_MESSAGE_TYPES = new Set([
   "remistats:getMyStats",
@@ -12,6 +14,8 @@ const REMISTATS_MESSAGE_TYPES = new Set([
   "remistats:pokeXAuthor",
   "remistats:openLogin",
   "remistats:markNotificationsRead",
+  "remistats:profileFriendState",
+  "remistats:profileBesties",
   "beetol:poke",
   "beetol:pokeEligibility",
   "beetol:incomingPokes",
@@ -36,6 +40,13 @@ export const remiStatsOfficialService = new RemiStatsOfficialService(
   Date.now,
   getRemiliaAuthStatus,
 );
+
+export const remiStatsProfileSocialService = new RemiStatsProfileSocialService(
+  remiliaApiClient,
+  () => remiStatsOfficialService.activeAuthUsername(),
+);
+
+export const remiStatsFollowDiscoveryService = createFollowDiscoveryService(() => remiStatsOfficialService.activeAuthUsername());
 
 registerBackgroundMessageHandlers([
   {
@@ -69,6 +80,36 @@ registerBackgroundMessageHandlers([
     handle: handleRemiStatsOfficialMessage,
   },
   {
+    type: "remistats:profileFriendState",
+    matches: isRemiStatsOfficialMessage,
+    handle: handleRemiStatsOfficialMessage,
+  },
+  {
+    type: "remistats:profileBesties",
+    matches: isRemiStatsOfficialMessage,
+    handle: handleRemiStatsOfficialMessage,
+  },
+  {
+    type: "remistats:followGraphObserve",
+    matches: isFollowDiscoveryMessage,
+    handle: handleFollowDiscoveryRoute,
+  },
+  {
+    type: "remistats:followDiscoveryRecommendations",
+    matches: isFollowDiscoveryMessage,
+    handle: handleFollowDiscoveryRoute,
+  },
+  {
+    type: "remistats:followDiscoveryDismiss",
+    matches: isFollowDiscoveryMessage,
+    handle: handleFollowDiscoveryRoute,
+  },
+  {
+    type: "remistats:followGraphReset",
+    matches: isFollowDiscoveryMessage,
+    handle: handleFollowDiscoveryRoute,
+  },
+  {
     type: "beetol:poke",
     matches: isRemiStatsOfficialMessage,
     handle: handleRemiStatsOfficialMessage,
@@ -92,6 +133,8 @@ export type RemiStatsOfficialMessage =
   | { type: "remistats:resolvePokeTargets"; xHandles: string[] }
   | { type: "remistats:pokeXAuthor"; xHandle: string; expectedRemiliaUsername: string }
   | { type: "remistats:markNotificationsRead"; keys: string[] }
+  | { type: "remistats:profileFriendState"; xHandle: string }
+  | { type: "remistats:profileBesties"; xHandle: string }
   | { type: "beetol:poke"; username: string }
   | { type: "beetol:pokeEligibility"; username: string }
   | { type: "beetol:incomingPokes" };
@@ -101,7 +144,8 @@ export function isRemiStatsOfficialMessage(value: unknown): value is RemiStatsOf
   if (value.type === "beetol:poke" || value.type === "beetol:pokeEligibility") {
     return hasOnlyKeys(value, ["type", "username"]) && typeof value.username === "string";
   }
-  if (value.type === "remistats:getMyStatsForXProfile") {
+  if (value.type === "remistats:getMyStatsForXProfile" || value.type === "remistats:profileFriendState"
+    || value.type === "remistats:profileBesties") {
     return hasOnlyKeys(value, ["type", "xHandle"]) && typeof value.xHandle === "string";
   }
   if (value.type === "remistats:resolvePokeTargets") {
@@ -142,6 +186,10 @@ async function handleRemiStatsOfficialMessage(
       return recordMaxxerPoke(() => remiStatsOfficialService.pokeXAuthor(message.xHandle, message.expectedRemiliaUsername), message.xHandle, message.expectedRemiliaUsername);
     case "remistats:markNotificationsRead":
       return remiStatsOfficialService.markNotificationsRead(message.keys);
+    case "remistats:profileFriendState":
+      return remiStatsProfileSocialService.getFriendStateForXProfile(message.xHandle);
+    case "remistats:profileBesties":
+      return remiStatsProfileSocialService.getBestiesForXProfile(message.xHandle);
     case "beetol:poke":
       return recordMaxxerPoke(() => remiStatsOfficialService.pokeUser(message.username), undefined, message.username);
     case "beetol:pokeEligibility":
@@ -149,6 +197,14 @@ async function handleRemiStatsOfficialMessage(
     case "beetol:incomingPokes":
       return remiStatsOfficialService.getIncomingPokes();
   }
+}
+
+async function handleFollowDiscoveryRoute(
+  message: FollowDiscoveryMessage,
+  sender: chrome.runtime.MessageSender,
+): Promise<Record<string, unknown>> {
+  if (!isTrustedRemiStatsSender(sender)) return invalidRequest();
+  return handleFollowDiscoveryMessage(remiStatsFollowDiscoveryService, message);
 }
 
 function isTrustedRemiStatsSender(sender: chrome.runtime.MessageSender): boolean {

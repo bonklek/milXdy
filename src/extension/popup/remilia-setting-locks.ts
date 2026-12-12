@@ -2,7 +2,8 @@ import { refreshSettingsChoice } from "./settings-tiles";
 
 const accountSettings = new Set([
   "visualUseRemiliaProfileColor", "visualPokePlacement", "visualIncomingPokeGold", "visualReminetChatOverlay",
-  "beetolColor", "beetolMode", "remistats.likeAutoPoke", "remistats.pokeAutoLike",
+  "beetolColor", "beetolMode", "remistats.likeAutoPoke", "remistats.pokeAutoLike", "remistats.profileFriendState",
+  "remistats.profileBesties", "remistats.followDiscovery",
   "remistats.beetol.enabled", "reminet.beetleReducedMotion", "reminet.beetleInstantResults",
   "pokes.autoLike", "pokes.incomingGold", "pokes.placement",
 ]);

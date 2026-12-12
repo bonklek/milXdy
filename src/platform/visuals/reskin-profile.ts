@@ -1,5 +1,8 @@
 export type ReskinProfile = "max" | "moderate" | "min";
 export type AppWindowStyle = "native" | "reminet" | "classic";
+/** Opt-in emoji-style treatments for X's like control; "default" leaves X's heart untouched. */
+export const LIKE_BUTTON_STYLES = ["default", "joycat", "thumbs-up", "heart-eyes", "star-eyes", "hamburger", "tearing-up", "salute"] as const;
+export type LikeButtonStyle = typeof LIKE_BUTTON_STYLES[number];
 
 export const RESKIN_PROFILE_KEY = "milxdy.settings.reskinProfile";
 export const VISUAL_THEME_KEY = "milxdy.settings.visualTheme";
@@ -34,6 +37,7 @@ export type VisualThemeSettings = {
   notificationUnreadTint: boolean;
   hideMessageRequestDot: boolean;
   hideBoostButton: boolean;
+  likeButtonStyle: LikeButtonStyle;
   remistatsBox: boolean;
   incomingPokeGold: boolean;
   reminetChatOverlay: boolean;
@@ -104,6 +108,7 @@ export const VISUAL_THEME_CONTROL_GROUPS: readonly VisualThemeControlGroup[] = [
     profilePackSafe: true,
     settings: [
       "hideBoostButton",
+      "likeButtonStyle",
       "postButtonClickly",
       "postSound",
       "sidebarBevel",
@@ -201,6 +206,7 @@ export const DEFAULT_VISUAL_THEME: VisualThemeSettings = {
   notificationUnreadTint: true,
   hideMessageRequestDot: false,
   hideBoostButton: true,
+  likeButtonStyle: "default",
   remistatsBox: false,
   incomingPokeGold: true,
   reminetChatOverlay: false,
@@ -433,6 +439,7 @@ export function normalizeVisualTheme(value: unknown, profileFallback: ReskinProf
     notificationUnreadTint: booleanValue(record.notificationUnreadTint, fallback.notificationUnreadTint),
     hideMessageRequestDot: booleanValue(record.hideMessageRequestDot, fallback.hideMessageRequestDot),
     hideBoostButton: booleanValue(record.hideBoostButton, fallback.hideBoostButton),
+    likeButtonStyle: oneOf(record.likeButtonStyle, LIKE_BUTTON_STYLES, fallback.likeButtonStyle),
     remistatsBox: booleanValue(record.remistatsBox, fallback.remistatsBox),
     incomingPokeGold: booleanValue(record.incomingPokeGold, fallback.incomingPokeGold),
     reminetChatOverlay: booleanValue(record.reminetChatOverlay, fallback.reminetChatOverlay),

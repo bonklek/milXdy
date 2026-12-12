@@ -1811,6 +1811,9 @@ body { max-width: 100%; }
 .x-interface-settings [data-interface-row="background"] .setting-tile-grid { grid-template-columns: max-content; }
 .x-interface-sidebar > .field.binary-choice { display: block; flex: none; width: 134px; }
 .x-interface-sidebar > .binary-choice > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.x-interface-settings [data-interface-row="like-button"] > .field { display: block; flex: none; width: 134px; }
+.x-interface-settings [data-interface-row="like-button"] > .field > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.x-interface-settings [data-interface-row="like-button"] select { width: 100%; }
 
 .field.export-color-field { display: flex; align-items: center; gap: 10px; grid-column: 1 / -1; }
 .export-color-field > span:first-child { white-space: nowrap; }

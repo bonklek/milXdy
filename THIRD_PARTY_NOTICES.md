@@ -50,3 +50,12 @@ default; selecting KISS FFT does not establish that this LGPL-covered code is
 absent. Before release, establish the binary's actual source/build configuration
 and satisfy the applicable engine distribution requirements. These notices
 alone do not establish that review is complete.
+
+## Adapted behavior without bundled code
+
+The RemiNet Chat **reminet-mute** add-on reimplements the handle/keyword
+filtering behavior of
+[veryretarted/reminet-mute](https://github.com/veryretarted/reminet-mute)
+v0.13.0 (commit `69a9c662117f8b984d7f673a1d73769dc95f839a`). Upstream is
+dedicated to the public domain under CC0-1.0. No upstream files, icons, or text
+are distributed; attribution is retained as a courtesy.
