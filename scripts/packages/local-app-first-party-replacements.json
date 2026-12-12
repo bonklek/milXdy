@@ -24,8 +24,8 @@
       "sourceType": "folder",
       "root": "tmp/post-reading-sdk-reference/post-reading",
       "sourceUrl": "https://github.com/bonklek/post-reading",
-      "sourceCommit": "add0c55b5dfd07c664480cd9d56ca625658abdc7",
-      "packageSha256": "b4fcb5563e954523ba0926dba1dbd39f0c6c1c6752edb9668ba9ccc9ccc2cffc",
+      "sourceCommit": "6c77cb49ed8a357f142baf75fdebdfa74c5a5e8e",
+      "packageSha256": "85f0bce720d367b45d3d711466996f721ad462daad01ef7ffb1badb49f72352d",
       "reason": "Pinned external Post-reading App SDK reference package, staged by the cross-repository verifier."
     },
     {

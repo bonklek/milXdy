@@ -1,8 +1,8 @@
-# milXdy 0.2.5 Experimental
+# milXdy 0.2.5
 
-This experimental prerelease includes the new Remilia account connection,
-reorganized settings, and reader and interface improvements. Version 0.2.4
-remains the latest stable release.
+This release adds full-page settings, Remilia Login and new reading and
+sharing tools. If you installed the October experimental prerelease, update
+manually. Both builds report version 0.2.5.
 
 ## Downloads
 
@@ -18,6 +18,12 @@ registered extension identity and login callback; there is no separate beta buil
 
 ## What changed
 
+- A full-page settings and appearance editor, an optional video post filter
+  on X, and Beetol inventory and claim timers.
+- Improved sign-in recovery, poke feedback, wiki previews, quick replies,
+  and recovery from temporary extension errors.
+- Automatic voice selection can retry with a local voice in the same language
+  if a remote voice fails before playback starts.
 - Official Remilia Login with PKCE, visible connection and permission states,
   and explicit reconnect and disconnect controls.
 - Reorganized popup settings, clearer account status, improved navigation,
@@ -41,9 +47,8 @@ registered extension identity and login callback; there is no separate beta buil
 - Tighter package permissions and trust checks, reproducible release archives,
   and refreshed installation and account documentation.
 
-## Experimental compatibility
+## Browser compatibility
 
-Features and browser integration may change during experimental testing.
 Browser speech depends on the selected browser voice. Audio file export needs
 an audio-producing backend; native browser speech cannot export MP3.
 
@@ -51,16 +56,16 @@ Reloading or disabling the extension, or ending the browser session, clears
 its Remilia connection and requires an explicit reconnect. Native website
 sessions remain separate.
 
-See [installation and updates](https://github.com/bonklek/milXdy/blob/experimental/0.2.5/docs/getting-started/INSTALL_AND_UPDATE.md)
-and [the Remilia account guide](https://github.com/bonklek/milXdy/blob/experimental/0.2.5/docs/getting-started/REMILIA_ACCOUNT.md).
+See [installation and updates](https://github.com/bonklek/milXdy/blob/v0.2.5/docs/getting-started/INSTALL_AND_UPDATE.md)
+and [the Remilia account guide](https://github.com/bonklek/milXdy/blob/v0.2.5/docs/getting-started/REMILIA_ACCOUNT.md).
 
 ## Previews
 
 Captured from the application with sample content; no private conversations
 or connected account data are shown.
 
-![Remilia settings](https://raw.githubusercontent.com/bonklek/milXdy/v0.2.5-experimental/docs/releases/previews/0.2.5/account.png)
+![Remilia settings](https://raw.githubusercontent.com/bonklek/milXdy/v0.2.5/docs/releases/previews/0.2.5/account.png)
 
-![Audio review](https://raw.githubusercontent.com/bonklek/milXdy/v0.2.5-experimental/docs/releases/previews/0.2.5/audio-review.png)
+![Audio review](https://raw.githubusercontent.com/bonklek/milXdy/v0.2.5/docs/releases/previews/0.2.5/audio-review.png)
 
-![Share Kit](https://raw.githubusercontent.com/bonklek/milXdy/v0.2.5-experimental/docs/releases/previews/0.2.5/share-kit.png)
+![Share Kit](https://raw.githubusercontent.com/bonklek/milXdy/v0.2.5/docs/releases/previews/0.2.5/share-kit.png)

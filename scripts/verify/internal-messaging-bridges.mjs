@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 
 const files = {
+  loginSettings: await readFile("src/platform/background/remilia-login-settings.ts", "utf8"),
+  settingsTab: await readFile("src/platform/browser/settings-tab.ts", "utf8"),
   imageHandlers: await readFile("src/extension/background/image-fetch-handlers.ts", "utf8"),
   background: await readFile("src/extension/background/index.ts", "utf8"),
   postReadingBackground: await readFile("src/apps/post-reading/background.ts", "utf8"),
@@ -145,8 +147,11 @@ function verifyReminetChatLoginHandoff() {
   const loginStart = handler.indexOf('if (message.type === "reminetChat:openLogin")');
   const loginEnd = handler.indexOf('if (message.type === "reminetChat:legacy:uploadAttachment")', loginStart);
   const login = loginStart >= 0 && loginEnd > loginStart ? handler.slice(loginStart, loginEnd) : "";
-  assertIncludes(login, "await chrome.action.openPopup()", "Only explicit Chat login may open the extension popup");
-  assertIncludes(login, 'await chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?focus=remilia-login"), active: true })', "Explicit Chat login fallback must open only the shipped popup in a visible active tab");
+  assertIncludes(login, "return openRemiliaLoginSettings()", "Explicit Chat login must use the shared login handoff");
+  assertOrder(files.loginSettings, "await browserAction.openPopup()", "await openSettingsTab({ focus: 'remilia-login' })", "Login must try the popup before opening account settings");
+  assertIncludes(files.settingsTab, "const base = chrome.runtime.getURL('popup.html')", "Login fallback must use extension settings");
+  assertIncludes(files.settingsTab, "chrome.tabs.create({ url: url.toString(), active: true })", "The settings tab must be visible");
+  assertNotIncludes(files.loginSettings + files.settingsTab, "active: false", "Login must never open hidden tabs");
   assertOrder(handler, "if (!isReminetChatMessageSender(sender))", 'if (message.type === "reminetChat:openLogin")', "Explicit Chat login must pass the exact privileged sender policy");
   assertNotIncludes(files.reminetChatBackground.replace(login, ""), "chrome.tabs.create", "Tab creation must remain exclusive to the explicit Chat login branch");
   assertNotIncludes(files.reminetChatBackground, "active: false", "RemiNet login and recovery must never open a hidden tab");

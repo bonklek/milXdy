@@ -275,6 +275,16 @@ ${moduleSuffix}
 // src/apps/remistats/background.ts
 ${nextModule}`;
   scanContent(releaseArchive, "background.js", Buffer.from(builtBeetolBackground()));
+  // The shared settings helper can follow Beetol before any other app module.
+  scanContent(releaseArchive, "background.js", Buffer.from(builtBeetolBackground(
+    "// src/platform/browser/settings-tab.ts\nchrome.tabs.create({active: true});",
+  )));
+  assert.throws(
+    () => scanContent(releaseArchive, "background.js", Buffer.from(builtBeetolBackground(
+      "// src/apps/beetol/helper.ts\nchrome.tabs.create({active: true});",
+    ))),
+    /Beetol native-action transport/,
+  );
   for (const residue of [
     "/api/beetle/action/catchBeetle",
     "Authorization",

@@ -37,6 +37,7 @@ export type TtsEngine = {
   speak: (request: TtsRequest) => Promise<TtsSession>;
   getVoices?: () => SpeechSynthesisVoice[];
   getPreferredVoice?: () => SpeechSynthesisVoice | null;
+  getLocalFallback?: () => TtsEngine | null;
   probeBoundarySupport?: (voice: SpeechSynthesisVoice, signal?: AbortSignal) => Promise<boolean>;
   primeSelectedVoice?: (settings: PostReadingSettings, signal?: AbortSignal) => Promise<void>;
 };
@@ -160,8 +161,7 @@ export class WebSpeechEngine implements TtsEngine {
   }
 
   getVoices(): SpeechSynthesisVoice[] {
-    if (!("speechSynthesis" in window)) return [];
-    return window.speechSynthesis.getVoices();
+    return globalThis.window?.speechSynthesis?.getVoices() ?? [];
   }
 
   async primeSelectedVoice(settings: PostReadingSettings, signal?: AbortSignal): Promise<void> {
@@ -370,6 +370,25 @@ export function createTtsEngine(settings: PostReadingSettings): TtsEngine {
   const engine: TtsEngine = new WebSpeechEngine(choosePreferredVoice);
   engine.getPreferredVoice = () => choosePreferredVoice(engine.getVoices?.() ?? [], settings.voiceURI, settings.autoVoice);
   engine.probeBoundarySupport = probeVoiceBoundarySupport;
+  if (settings.autoVoice && !settings.voiceURI) {
+    engine.getLocalFallback = () => {
+      const preferred = engine.getPreferredVoice?.();
+      if (preferred?.localService !== false) return null;
+
+      const locale = preferred.lang.toLowerCase().replaceAll("_", "-");
+      const language = locale.split("-")[0];
+      const localVoices = (engine.getVoices?.() ?? []).filter(voice => voice.localService);
+      const sameLocale = localVoices.filter(voice => voice.lang.toLowerCase().replaceAll("_", "-") === locale);
+      const sameLanguage = localVoices.filter(voice => voice.lang.toLowerCase().split(/[-_]/)[0] === language);
+      const voice = choosePreferredVoice(sameLocale.length ? sameLocale : sameLanguage, null);
+      if (!voice) return null;
+
+      const fallback: TtsEngine = new WebSpeechEngine(() => voice);
+      fallback.getPreferredVoice = () => voice;
+      fallback.probeBoundarySupport = probeVoiceBoundarySupport;
+      return fallback;
+    };
+  }
   return engine;
 }
 

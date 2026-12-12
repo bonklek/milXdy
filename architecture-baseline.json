@@ -8,28 +8,28 @@
     "functionHard": 80
   },
   "oversizedFiles": {
-    "scripts/build/build-extension.mjs": 563,
+    "scripts/build/build-extension.mjs": 549,
     "scripts/packages/compose-local-app-packages.mjs": 2003,
     "scripts/packages/verify-local-app-trust-gates.mjs": 1082,
     "scripts/verify/app-sdk-compliance.mjs": 639,
-    "src/apps/beetol/content.js": 866,
+    "src/apps/beetol/content.js": 847,
     "src/apps/milady-maxxer/content.ts": 1944,
     "src/apps/milady-maxxer/effects.ts": 508,
     "src/apps/milady-maxxer/styles.ts": 1916,
     "src/apps/miladychan-portal/content.ts": 854,
     "src/apps/music/content.ts": 3137,
-    "src/apps/post-reading/content.ts": 2461,
-    "src/apps/post-reading/player.ts": 800,
+    "src/apps/post-reading/content.ts": 2436,
+    "src/apps/post-reading/player.ts": 777,
     "src/apps/reminet-chat/content.ts": 2622,
-    "src/apps/remistats/content.js": 2369,
-    "src/apps/root-visuals/content.ts": 803,
+    "src/apps/remistats/content.js": 2359,
+    "src/apps/root-visuals/content.ts": 791,
     "src/apps/wiki-links/content.ts": 1176,
     "src/apps/wiki-sidebar/content.ts": 957,
     "src/apps/wiki-sidebar/frameContent.ts": 994,
     "src/extension/background/index.ts": 1175,
-    "src/extension/popup/index.ts": 2361,
+    "src/extension/popup/index.ts": 2353,
     "src/platform/overlay/app-layout.ts": 798,
-    "src/platform/runtime/content-runtime.ts": 4318,
+    "src/platform/runtime/content-runtime.ts": 4300,
     "src/platform/scanner/twitter-scanner.ts": 670
   },
   "oversizedFunctions": {
@@ -41,24 +41,23 @@
     "scripts/release/verify-release-020.mjs:verifyDocsCoverage#1": 268,
     "scripts/smoke/live-rail-app-probe.js:<anonymous@1>#1": 102,
     "scripts/smoke/live-smoke-probe-020.js:<anonymous@1>#1": 87,
-    "scripts/verify/platform.mjs:verifyRuntimeOwnership#1": 121,
+    "scripts/verify/platform.mjs:verifyRuntimeOwnership#1": 113,
     "sdk/testing/app-harness.mjs:createAppHarness#1": 120,
-    "src/apps/beetol/content.js:mountBeetolGame#1": 838,
+    "src/apps/beetol/content.js:mountBeetolGame#1": 816,
     "src/apps/link-browser/content.ts:injectStyles#1": 154,
     "src/apps/milady-maxxer/content.ts:processTweet#1": 135,
     "src/apps/milady-maxxer/content.ts:processDirectMessage#1": 97,
     "src/apps/milady-maxxer/effects.ts:applyMode#1": 137,
     "src/apps/milady-maxxer/styles.ts:injectStyles#1": 1915,
     "src/apps/music/content.ts:renderPlayer#1": 88,
-    "src/apps/post-reading/content.ts:boot#1": 168,
+    "src/apps/post-reading/content.ts:boot#1": 165,
     "src/apps/post-reading/content.ts:enrichFullQuote#1": 157,
-    "src/apps/post-reading/content.ts:updateTweetHighlight#1": 118,
+    "src/apps/post-reading/content.ts:updateTweetHighlight#1": 104,
     "src/apps/post-reading/player.ts:renderSettings#1": 219,
     "src/apps/post-reading/player.ts:constructor#1": 112,
-    "src/apps/post-reading/speech.ts:startCurrentChunk#1": 83,
+    "src/apps/post-reading/speech.ts:startCurrentChunk#1": 82,
     "src/apps/post-reading/ttsEngines.ts:speak#2": 126,
     "src/apps/remistats/content.js:insertProfileBadge#1": 122,
-    "src/apps/remistats/content.js:installRemiStatsDelegation#1": 87,
     "src/apps/remistats/content.js:createScoreBadge#1": 81,
     "src/apps/root-visuals/content.ts:setupHomeLogoReplacement#1": 88,
     "src/apps/wiki-links/content.ts:showGrokWikiCta#1": 182,
@@ -67,14 +66,14 @@
     "src/apps/wiki-sidebar/content.ts:render#1": 164,
     "src/apps/wiki-sidebar/frameContent.ts:injectSidebarThemeStyles#1": 160,
     "src/extension/frames/reminet-chat-bridge.ts:syncBeetleWelcome#1": 109,
-    "src/extension/popup/index.ts:setupVisualSettings#1": 91,
+    "src/extension/popup/index.ts:setupVisualSettings#1": 81,
     "src/platform/diagnostics/max-profile-benchmark.ts:runBenchmark#1": 99,
     "src/platform/overlay/app-chrome.ts:ensureOverlayAppChromeStyles#1": 178,
     "src/platform/overlay/panel-base.ts:startFreeformResize#1": 84,
-    "src/platform/runtime/content-runtime.ts:createContentRuntime#1": 3639,
+    "src/platform/runtime/content-runtime.ts:createContentRuntime#1": 3616,
     "src/platform/runtime/content-runtime.ts:localAddonManagerPanel#1": 270,
     "src/platform/runtime/content-runtime.ts:openComposerAction#1": 133,
-    "src/platform/runtime/content-runtime.ts:openReplyActionPanel#1": 102,
+    "src/platform/runtime/content-runtime.ts:openReplyActionPanel#1": 100,
     "src/platform/runtime/content-runtime.ts:loadApp#1": 98,
     "src/platform/runtime/content-runtime.ts:createRuntimeScheduler#1": 90
   },
@@ -133,7 +132,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 866
+      "maximumLogicalLines": 847
     },
     {
       "id": "existing-emergency-src-apps-milady-maxxer-content-ts",
@@ -188,7 +187,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2461
+      "maximumLogicalLines": 2436
     },
     {
       "id": "existing-emergency-src-apps-reminet-chat-content-ts",
@@ -210,18 +209,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2369
-    },
-    {
-      "id": "existing-emergency-src-apps-root-visuals-content-ts",
-      "path": "src/apps/root-visuals/content.ts",
-      "owner": "release-maintainer",
-      "rationale": "Pre-existing 0.2.4 monolith retained behind an exact non-growth baseline during current-base consolidation.",
-      "removalMilestone": "post-0.2.4 architecture reduction",
-      "tests": [
-        "npm run verify:architecture"
-      ],
-      "maximumLogicalLines": 803
+      "maximumLogicalLines": 2359
     },
     {
       "id": "existing-emergency-src-apps-wiki-links-content-ts",
@@ -276,7 +264,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2361
+      "maximumLogicalLines": 2353
     },
     {
       "id": "existing-emergency-src-platform-runtime-content-runtime-ts",
@@ -287,7 +275,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 4318
+      "maximumLogicalLines": 4300
     }
   ]
 }

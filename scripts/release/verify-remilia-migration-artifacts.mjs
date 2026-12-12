@@ -167,7 +167,7 @@ function extractBundledAppModule(archivePath, entryName, text, sourcePath) {
     throw new Error(`${archivePath}:${entryName}: ${sourcePath} module boundary missing`);
   }
   const remainder = text.slice(markerIndex + marker.length);
-  const nextAppModule = /(?:\r?\n)[ \t]*\/\/ src\/apps\/(?!beetol\/)[^\r\n]+/.exec(remainder);
+  const nextAppModule = /(?:\r?\n)[ \t]*\/\/ src\/(?!apps\/beetol\/)[^\r\n]+/.exec(remainder);
   if (!nextAppModule) {
     throw new Error(`${archivePath}:${entryName}: ${sourcePath} next module boundary missing`);
   }

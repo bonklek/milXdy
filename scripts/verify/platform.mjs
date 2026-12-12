@@ -142,16 +142,7 @@ async function verifyRuntimeOwnership() {
   assert(/#milxdy-overlay-dock-root\[data-side=["']left["']\][^{]*\{[^}]*--milxdy-dock-top:\s*72px;[^}]*--milxdy-dock-bottom-clearance:\s*80px;/s.test(overlayDock), "left dock must statically clear X's top-left dialog controls without DOM-dependent selector invalidation");
   assert(overlayDock.includes("placeTerminalItemLast") && overlayDock.includes("milxdyAddOnsCatalog"), "Add-ons catalog must remain the terminal dock item");
   assert(overlayDock.includes("isHostMediaViewerOpen") && overlayDock.includes('data-host-media-viewer-open="true"'), "dock must hide while the host media viewer is open");
-  const remistats = await readFile("src/apps/remistats/content.js", "utf8");
-  const remistatsStyles = await readFile("src/apps/remistats/remistats.css", "utf8");
-  assert(!remistats.includes("for (const [cachedKey, cached] of scoreCache)"), "RemiStats score insertion must not sweep the entire cache for every result");
-  assert(remistats.includes("if (!clean || !cleanXHandle || !isConfirmedPokeTarget(clean, cleanXHandle)) return null"), "RemiStats must not render poke controls before confirming an exact X-to-RemiliaNET identity");
-  assert(remistats.includes("confirmedPokeTargets.size > SCORE_CACHE_LIMIT"), "RemiStats confirmed poke target caching must remain bounded");
-  assert(remistats.includes("fillProfilePokeSlot(slot, '')"), "RemiStats profile poke slots must remain empty while an X handle is only provisional");
-  assert(remistats.includes("remiliaUsername: explicitRemiliaUsername || null"), "RemiStats must preserve explicit missing RemiliaNET identity instead of replacing it with an X handle");
-  assert(remistatsStyles.includes(".reminet-profile-action-poke-slot:empty"), "RemiStats must not reserve visible profile action-row space for an unconfirmed poke target");
-  assert(remistats.includes("const confirmedUsername = cleanRemiliaUsername(slotTarget?.remiliaUsername)"), "RemiStats reused profile slots must derive poke eligibility from the exact official directory target, not public badge data or the X handle");
-
+  await verifyRemiStatsControls();
   await verifyFeatureRuntimeBoundaries();
 }
 
@@ -378,4 +369,17 @@ async function verifyAppPresetOwnership(runtime) {
   assert(runtime.includes("prepare: () => enablementCoordinator.pause()") && runtime.includes("await enablementCoordinator.reconcile("), "Runtime presets must pause observers and await lifecycle reconciliation");
   assert(enablementCoordinator.includes("await Promise.all(pending.values())") && enablementCoordinator.includes("await deps.apply(app, await app.isEnabled(), deps.active, true)"), "Preset reconciliation must drain pending work and await desired app lifecycle changes");
   assert(appPresets.includes("disabledTargetApps") && appPresets.includes("disabledTargetCount") && appPresets.includes("blockedTargetCount") && appPresets.includes("outcome: result.status") && runtime.includes('recordRuntimeDiagnostic("hub.preset", data)'), "App preset diagnostics must report bounded enabled/disabled/blocked targets and transaction outcomes");
+}
+
+async function verifyRemiStatsControls() {
+  const remistats = await readFile("src/apps/remistats/content.js", "utf8");
+  const remistatsStyles = await readFile("src/apps/remistats/remistats.css", "utf8");
+  assert(!remistats.includes("for (const [cachedKey, cached] of scoreCache)"), "RemiStats score insertion must not sweep the entire cache for every result");
+  const pokeGuard = remistats.slice(remistats.indexOf("function createPokeButton("), remistats.indexOf("button.dataset.reminetUsername = clean", remistats.indexOf("function createPokeButton(")));
+  assert(/if \(!clean \|\| !cleanXHandle \|\| !isConfirmedPokeTarget\(clean, cleanXHandle\)\) \{[^}]*return canShowPokeSignInHint\([^;]+?\? createPokeSignInHint\([\s\S]+?: null;\s*\}\s*const button = document.createElement/.test(pokeGuard), "Unconfirmed RemiStats identities may only show the guarded sign-in hint or no control");
+  assert(remistats.includes("confirmedPokeTargets.size > SCORE_CACHE_LIMIT"), "RemiStats confirmed poke target caching must remain bounded");
+  assert(remistats.includes("fillProfilePokeSlot(slot, '')"), "RemiStats profile poke slots must remain empty while an X handle is only provisional");
+  assert(remistats.includes("remiliaUsername: explicitRemiliaUsername || null"), "RemiStats must preserve explicit missing RemiliaNET identity instead of replacing it with an X handle");
+  assert(remistatsStyles.includes(".reminet-profile-action-poke-slot:empty"), "RemiStats must not reserve visible profile action-row space for an unconfirmed poke target");
+  assert(remistats.includes("const confirmedUsername = cleanRemiliaUsername(slotTarget?.remiliaUsername)"), "RemiStats reused profile slots must derive poke eligibility from the exact official directory target, not public badge data or the X handle");
 }

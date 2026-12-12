@@ -163,3 +163,76 @@ describe("rapid native speech replacement", () => {
     } finally {controller.stop();vi.unstubAllGlobals();}
   });
 });
+
+describe("automatic local voice fallback", () => {
+  function playbackFixture(voiceURI: string | null = null) {
+    class Utterance {
+      onstart: (() => void) | null = null;
+      onend: (() => void) | null = null;
+      voice: SpeechSynthesisVoice | null = null;
+      rate = 1;
+      volume = 1;
+      constructor(readonly text: string) {}
+    }
+
+    const remote = { name: "Google US English", lang: "en-US", voiceURI: "remote", localService: false };
+    const local = { name: "Samantha", lang: "en-US", voiceURI: "local", localService: true };
+    const foreign = { name: "Local Spanish", lang: "es-ES", voiceURI: "spanish", localService: true };
+    const queued: Utterance[] = [];
+    const synthesis = {
+      getVoices: () => [remote, foreign, local],
+      cancel: vi.fn(),
+      resume: vi.fn(),
+      speak: (utterance: Utterance) => queued.push(utterance),
+    };
+    vi.useFakeTimers();
+    vi.stubGlobal("window", { speechSynthesis: synthesis, SpeechSynthesisUtterance: Utterance, setTimeout, clearTimeout });
+    vi.stubGlobal("SpeechSynthesisUtterance", Utterance);
+    const settings = { ...DEFAULT_SETTINGS, speed: 3, volume: 0.75, voiceURI };
+    const controller = new SpeechController(settings);
+    return { controller, settings, synthesis, queued, remote, local };
+  }
+
+  it("retries stalled automatic playback at the same rate and keeps the working voice for the next post", async () => {
+    const { controller, settings, synthesis, queued, remote, local } = playbackFixture();
+    try {
+      controller.speak("Read this post aloud.", "First post");
+      await vi.advanceTimersByTimeAsync(1);
+      expect(queued).toMatchObject([{ voice: remote, rate: 3 }]);
+
+      await vi.advanceTimersByTimeAsync(5_001);
+      expect(synthesis.cancel).toHaveBeenCalledOnce();
+      expect(queued).toHaveLength(2);
+      expect(queued[1]).toMatchObject({ text: queued[0]?.text, voice: local, rate: 3, volume: 0.75 });
+      queued[0]?.onstart?.();
+      expect(controller.getState().hasStarted).toBe(false);
+      queued[1]?.onstart?.();
+      expect(controller.getState()).toMatchObject({ status: "speaking", hasStarted: true });
+      expect(controller.getPreferredVoice()).toEqual(local);
+      queued[1]?.onend?.();
+
+      controller.applySettings({ ...settings });
+      controller.speak("Read another post.", "Second post");
+      await vi.advanceTimersByTimeAsync(1);
+      expect(queued[2]).toMatchObject({ voice: local, rate: 3 });
+    } finally {
+      controller.stop();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it("reports a startup timeout for a voice the user explicitly selected", async () => {
+    const { controller, queued, remote } = playbackFixture("remote");
+    try {
+      controller.speak("Read this post aloud.", "Post");
+      await vi.advanceTimersByTimeAsync(5_002);
+      expect(queued).toMatchObject([{ voice: remote, rate: 3 }]);
+      expect(controller.getState()).toMatchObject({ status: "error", error: expect.stringContaining("playback did not start") });
+    } finally {
+      controller.stop();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+});

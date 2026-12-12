@@ -153,7 +153,7 @@
           "artifact": {
             "kind": "maintainer-source",
             "path": "packages/maintainer/tweet-composer-kit",
-            "packageSha256": "37061f80c7eb40db531f70bdce08bce582390d4358bcd65b6a11e640f5af0d41",
+            "packageSha256": "3cd59619cdbe8f42e72ff530c4c23f3ff600c2b784f010a1c00600d8ad4235f4",
             "recipeId": "maintainer-local-v1"
           },
           "review": {

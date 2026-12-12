@@ -24,6 +24,11 @@ Release tags should be semantic versions with an optional `v` prefix, such as `v
 
 ## Build
 
+Use Node 24 and Chrome for the browser fixtures. Set `CHROME_PATH` if Chrome
+is outside the default macOS location. The DM highlight check needs Python
+with Pillow installed. Set `PYTHON` to that environment’s interpreter.
+`npm ci` builds the Post-Factory bundle used by TypeScript and the tests.
+
 ```powershell
 npm ci
 npm run verify:release:gates

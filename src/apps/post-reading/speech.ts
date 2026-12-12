@@ -54,12 +54,13 @@ export class SpeechController {
 
   applySettings(settings: PostReadingSettings): void {
     const previous = this.settings;
-    const shouldRestart = (
-      previous.speed !== settings.speed ||
-      previous.volume !== settings.volume ||
+    const voiceChanged = previous.speed !== settings.speed ||
       previous.voiceURI !== settings.voiceURI ||
       previous.autoVoice !== settings.autoVoice ||
-      previous.ttsEngine !== settings.ttsEngine ||
+      previous.ttsEngine !== settings.ttsEngine;
+    const shouldRestart = (
+      voiceChanged ||
+      previous.volume !== settings.volume ||
       previous.customTtsEndpoint !== settings.customTtsEndpoint ||
       previous.customTtsTimingMode !== settings.customTtsTimingMode
     ) && (this.state.status === "speaking" || this.state.status === "paused") && this.state.text;
@@ -69,7 +70,7 @@ export class SpeechController {
     const title = this.state.title;
     const text = this.state.text;
     this.settings = settings;
-    this.engine = createTtsEngine(settings);
+    if (voiceChanged) this.engine = createTtsEngine(settings);
 
     if (!shouldRestart) return;
 
@@ -260,6 +261,7 @@ export class SpeechController {
     const generation = ++this.generation;
     const pendingAbort = new AbortController();
     this.pendingAbort = pendingAbort;
+    const failPlayback = (message: string) => this.failPlayback(generation, title, fullText, message);
     this.engine.speak({
       text: chunk.text,
       settings: this.settings,
@@ -272,14 +274,7 @@ export class SpeechController {
       },
       onBoundary: (event) => {
         if (generation !== this.generation) return;
-        this.activeStarted = true;
-        this.activeHasSyncedBoundaries = true;
-        const voiceURI = this.engine.getPreferredVoice?.()?.voiceURI || null;
-        if (voiceURI && this.observedVoiceURI !== voiceURI) {
-          this.observedVoiceURI = voiceURI;
-          this.onObservedBoundary?.(voiceURI);
-        }
-        this.clearStartWatchdog();
+        this.observeBoundary();
         const charIndex = chunk.offset + event.charIndex;
         this.setState(this.state.status === "paused" ? "paused" : "speaking", title, fullText, null, charIndex, event.charLength, event.elapsedTime ?? null);
       },
@@ -287,6 +282,7 @@ export class SpeechController {
         if (generation !== this.generation) return;
         this.index += 1;
         if (this.index < this.chunks.length) {
+          this.activeStarted = false;
           this.setState("speaking", title, fullText, null);
           this.startCurrentChunk(title, fullText);
           return;
@@ -294,11 +290,7 @@ export class SpeechController {
         this.setState("idle", title, fullText, null);
         this.onEnded?.();
       },
-      onError: (message) => {
-        if (generation !== this.generation) return;
-        this.setState("error", title, fullText, message);
-        this.stopActiveSession();
-      },
+      onError: failPlayback,
     }).then((session) => {
       if (this.pendingAbort === pendingAbort) this.pendingAbort = null;
       if (generation !== this.generation) {
@@ -309,19 +301,46 @@ export class SpeechController {
       this.activeHasSyncedBoundaries = session.hasSyncedBoundaries && this.activeHasSyncedBoundaries;
       this.setState(this.state.status, title, fullText, null, this.state.charIndex, this.state.charLength, this.state.boundaryElapsedTime);
       this.startWatchdog = (globalThis.window?.setTimeout || globalThis.setTimeout)(() => {
-        if (generation !== this.generation || this.activeStarted) return;
-        this.setState("error", title, fullText, "Speech playback did not start. Choose another voice in Settings and retry.");
-        this.stopActiveSession();
+        if (this.activeStarted) return;
+        failPlayback("Speech playback did not start. Choose another voice in Settings and retry.");
       }, 5_000);
       if (pauseAfterStart || this.state.status === "paused") {
         session.pause();
       }
     }).catch((error) => {
       if (this.pendingAbort === pendingAbort) this.pendingAbort = null;
-      if (generation !== this.generation) return;
-      const message = error instanceof Error ? error.message : "Speech playback failed.";
-      this.setState("error", title, fullText, message);
+      failPlayback(error instanceof Error ? error.message : "Speech playback failed.");
     });
+  }
+
+  private failPlayback(generation: number, title: string, fullText: string, message: string): void {
+    if (generation !== this.generation) return;
+    const fallback = !this.activeStarted && this.state.status === "speaking"
+      ? this.engine.getLocalFallback?.()
+      : null;
+    this.stopActiveSession();
+    if (!fallback) {
+      this.setState("error", title, fullText, message);
+      return;
+    }
+    this.engine = fallback;
+    this.currentStartPrimed = true;
+    const retryGeneration = this.generation;
+    // Allow Chrome to process cancellation before replacing its native utterance.
+    (globalThis.window?.setTimeout || globalThis.setTimeout)(() => {
+      if (retryGeneration === this.generation) this.startCurrentChunk(title, fullText);
+    }, 0);
+  }
+
+  private observeBoundary(): void {
+    this.activeStarted = true;
+    this.activeHasSyncedBoundaries = true;
+    const voiceURI = this.engine.getPreferredVoice?.()?.voiceURI || null;
+    if (voiceURI && this.observedVoiceURI !== voiceURI) {
+      this.observedVoiceURI = voiceURI;
+      this.onObservedBoundary?.(voiceURI);
+    }
+    this.clearStartWatchdog();
   }
 
   private stopActiveSession(): void {

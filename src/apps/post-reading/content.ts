@@ -1,4 +1,6 @@
-import { isGrokActionControl } from "../../platform/runtime/grok-action-control";
+import type { HighlightTarget, HighlightSegment } from "./highlight-segments";
+import { applySegmentSurfaceStyle, buildSmoothHighlightSegments } from "./highlight-segments";
+import { isGrokActionControl } from "../../lib/grok-action-control";
 import { readingScrollBehavior, reducedMotionHighlightMode, scrollFullQuoteWordIntoView } from "./motion-policy";
 export { reducedMotionHighlightMode } from "./motion-policy";
 import { postReadingPerformancePolicy, type PostReadingPerformancePolicy } from "./performance-policy";
@@ -102,29 +104,8 @@ const highlightEngine = new TextHighlightEngine({
   },
 });
 
-type HighlightTarget = {
-  body: HTMLElement;
-  bodies?: HTMLElement[];
-  kind: "quote" | "main";
-  start: number;
-  end: number;
-  text: string;
-  segments?: HighlightSegment[];
-  segmentSurface?: HTMLElement;
-  activeSegment?: HighlightSegment;
-};
-
-type HighlightSegment = {
-  body: HTMLElement;
-  start: number;
-  end: number;
-  text: string;
-};
 
 const highlightTokenEstimateCache = new WeakMap<HighlightTarget, { text: string; value: number }>();
-const SMOOTH_SEGMENT_TEXT_THRESHOLD = 1400;
-const SMOOTH_SEGMENT_MAX_CHARS = 720;
-const SMOOTH_SEGMENT_MIN_BREAK_CHARS = 280;
 
 type WikiReadableDocument = {
   id: string;
@@ -328,14 +309,7 @@ export async function boot(context?: MilxdyContentAppContext): Promise<void> {
     runtimeScheduleScan();
   }));
 
-  const scrollListener = () => {
-    userScrolledAt = Date.now();
-  };
-  window.addEventListener("scroll", scrollListener, { passive: true });
-  addDisposable(() => window.removeEventListener("scroll", scrollListener));
-  window.addEventListener("keydown", handleKeydown, true);
-  addDisposable(() => window.removeEventListener("keydown", handleKeydown, true));
-
+  setupReaderWindowListeners(addDisposable);
   setupReaderDocumentListeners(addDisposable);
   addDisposable(setupConversationReadAction(playConversationSnapshot, lifecycleActive, (callback, delay) => runtimeScheduler.timeout(callback, delay)));
   runtimeScheduleScan();
@@ -1732,28 +1706,7 @@ function updateTweetHighlight(state: HighlightSpeechState): void {
   if (state.isPriming) return;
   if (currentTweet) updatePostNavigationAvailability();
   if (state.status === "idle") {
-    conversationHighlight.clear();
-    if (deferNextIdleHighlightCleanup) {
-      deferNextIdleHighlightCleanup = false;
-      cancelPendingHighlightWork();
-      clearEstimatedHighlightLoop();
-      clearSmoothAnimation();
-      activeHighlightTarget = null;
-      activeWordToken = null;
-      updateOcrSkipAvailability(null);
-      lastChunkIndex = null;
-      runtimeScheduler.timeout(() => {
-        if (!lifecycleActive() || speech.getState().status !== "idle") return;
-        clearBodyHighlight();
-        clearActiveTweets();
-      }, 120);
-      return;
-    }
-    clearEstimatedHighlightLoop();
-    clearBodyHighlight();
-    clearActiveTweets();
-    updateOcrSkipAvailability(null);
-    lastChunkIndex = null;
+    clearIdleHighlights();
     return;
   }
   if (state.status === "error") {
@@ -2372,62 +2325,6 @@ function materializeSmoothSegment(target: HighlightTarget, segment: HighlightSeg
   recordSmoothSegmentDiagnostic(target);
 }
 
-function applySegmentSurfaceStyle(source: HTMLElement, surface: HTMLElement): void {
-  const style = window.getComputedStyle(source);
-  const properties = [
-    "box-sizing",
-    "color",
-    "direction",
-    "font-family",
-    "font-feature-settings",
-    "font-kerning",
-    "font-optical-sizing",
-    "font-size",
-    "font-size-adjust",
-    "font-stretch",
-    "font-style",
-    "font-synthesis",
-    "font-variant",
-    "font-variant-caps",
-    "font-variant-east-asian",
-    "font-variant-ligatures",
-    "font-variant-numeric",
-    "font-variation-settings",
-    "font-weight",
-    "letter-spacing",
-    "line-height",
-    "tab-size",
-    "text-align",
-    "text-decoration-color",
-    "text-decoration-line",
-    "text-decoration-style",
-    "text-decoration-thickness",
-    "text-indent",
-    "text-rendering",
-    "text-shadow",
-    "text-transform",
-    "unicode-bidi",
-    "word-break",
-    "word-spacing",
-  ];
-  for (const property of properties) {
-    const value = style.getPropertyValue(property);
-    if (value) surface.style.setProperty(property, value);
-  }
-  surface.style.setProperty("display", blockLikeDisplay(style.display));
-  surface.style.setProperty("white-space", style.whiteSpace === "normal" ? "pre-wrap" : style.whiteSpace);
-  surface.style.setProperty("overflow-wrap", style.overflowWrap || "anywhere");
-  surface.style.setProperty("width", style.width);
-  surface.style.setProperty("max-width", style.maxWidth);
-  if (source.getAttribute("dir")) surface.setAttribute("dir", source.getAttribute("dir") || "");
-  if (source.getAttribute("lang")) surface.setAttribute("lang", source.getAttribute("lang") || "");
-}
-
-function blockLikeDisplay(display: string): string {
-  if (display === "inline" || display === "contents") return "block";
-  if (display.includes("flex") || display.includes("grid") || display === "none") return "block";
-  return display || "block";
-}
 
 function restorePreviousSmoothSegment(nextSegment: HighlightSegment | null): void {
   const previous = activeHighlightSegment;
@@ -2559,49 +2456,6 @@ function findHighlightTargets(tweet: HTMLElement, spokenText: string, post: Read
   return targets.sort((left, right) => left.start - right.start);
 }
 
-function buildSmoothHighlightSegments(target: HighlightTarget): HighlightSegment[] | undefined {
-  if (target.kind !== "main") return undefined;
-  if (target.text.length < SMOOTH_SEGMENT_TEXT_THRESHOLD && estimateHighlightTokenCount(target.text) <= postReadingPerformancePolicy().maxHighlightTokens) {
-    return undefined;
-  }
-  const segments: HighlightSegment[] = [];
-  let cursor = 0;
-  while (cursor < target.text.length) {
-    const end = nextSmoothSegmentEnd(target.text, cursor);
-    if (end <= cursor) break;
-    const text = target.text.slice(cursor, end);
-    if (text) {
-      segments.push({
-        body: target.body,
-        start: target.start + cursor,
-        end: target.start + end,
-        text,
-      });
-    }
-    cursor = end;
-  }
-  return segments.length > 1 ? segments : undefined;
-}
-
-function nextSmoothSegmentEnd(text: string, start: number): number {
-  const maxEnd = Math.min(text.length, start + SMOOTH_SEGMENT_MAX_CHARS);
-  if (maxEnd >= text.length) return text.length;
-  const minEnd = Math.min(maxEnd, start + SMOOTH_SEGMENT_MIN_BREAK_CHARS);
-  const slice = text.slice(start, maxEnd);
-  const candidates = [
-    slice.lastIndexOf("\n\n"),
-    slice.lastIndexOf(". "),
-    slice.lastIndexOf("! "),
-    slice.lastIndexOf("? "),
-    slice.lastIndexOf("; "),
-    slice.lastIndexOf(", "),
-  ].filter((index) => index >= SMOOTH_SEGMENT_MIN_BREAK_CHARS);
-  const boundary = candidates.length > 0 ? Math.max(...candidates) + 2 : -1;
-  if (boundary > 0) return start + boundary;
-  const whitespace = slice.lastIndexOf(" ");
-  if (whitespace >= minEnd - start) return start + whitespace + 1;
-  return maxEnd;
-}
 
 function findArticleHighlightTargets(article: HTMLElement, spokenText: string, post: ReadablePost): HighlightTarget[] {
   const targets: HighlightTarget[] = [];
@@ -2752,4 +2606,39 @@ function resetBoundaryCalibration(): void {
 
 function estimateHighlightTokenCount(text: string): number {
   return estimateSharedHighlightTokenCount(text);
+}
+
+function setupReaderWindowListeners(addDisposable: (dispose: () => void) => void): void {
+  const scrollListener = () => {
+    userScrolledAt = Date.now();
+  };
+  window.addEventListener("scroll", scrollListener, { passive: true });
+  addDisposable(() => window.removeEventListener("scroll", scrollListener));
+  window.addEventListener("keydown", handleKeydown, true);
+  addDisposable(() => window.removeEventListener("keydown", handleKeydown, true));
+}
+
+function clearIdleHighlights(): void {
+  conversationHighlight.clear();
+  if (deferNextIdleHighlightCleanup) {
+    deferNextIdleHighlightCleanup = false;
+    cancelPendingHighlightWork();
+    clearEstimatedHighlightLoop();
+    clearSmoothAnimation();
+    activeHighlightTarget = null;
+    activeWordToken = null;
+    updateOcrSkipAvailability(null);
+    lastChunkIndex = null;
+    runtimeScheduler.timeout(() => {
+      if (!lifecycleActive() || speech.getState().status !== "idle") return;
+      clearBodyHighlight();
+      clearActiveTweets();
+    }, 120);
+    return;
+  }
+  clearEstimatedHighlightLoop();
+  clearBodyHighlight();
+  clearActiveTweets();
+  updateOcrSkipAvailability(null);
+  lastChunkIndex = null;
 }

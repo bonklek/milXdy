@@ -28,16 +28,11 @@ async function run(): Promise<void> {
   }, onChanged: (callback: (changes: Record<string, unknown>) => void) => { listeners.add(callback); return () => listeners.delete(callback); } };
   const abort = new AbortController();
   await boot({ signal: abort.signal, storage: { sync: area, local: { ...area, get: async (fallback: object) => fallback, set: async () => undefined } }, resolveAssetUrl: () => "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" } as unknown as Parameters<typeof boot>[0]);
-  const article = document.createElement("div"); article.dataset.testid = "twitterArticleReadView";
-  article.innerHTML = `<header class="author"><div class="author-name" data-testid="User-Name"><a href="/fixture"><span>Fixture author</span></a></div><div class="native-controls"><button aria-label="Grok actions">G</button><button data-testid="caret" aria-label="More">…</button></div></header><article data-testid="tweet" id="embed"><span data-milxdy-tweet-slot="post-reading-header-action"><button data-post-reading-button="true">Embedded reader</button></span><button data-testid="caret">Embedded overflow</button></article><div class="hero" aria-label="Synthetic hero image"></div><h1 data-testid="twitter-article-title">Synthetic article title</h1><div class="actions" role="group"><button data-testid="reply">Reply</button><button data-testid="like">Like</button><button>Share</button></div><div data-testid="twitterArticleRichTextView"><div data-testid="longformRichTextComponent"><div><p id="first">First <span class="css-hidden">private hidden duplicate</span><span style="display:none">inline hidden</span><span class="css-invisible">invisible text</span><strong>bold</strong> paragraph with <a href="https://example.invalid/">https://example.invalid/</a> trailing words.</p><p id="second">Second     paragraph with <em>inline formatting</em> and a final sentence.</p><p id="third">Repeated sentence.</p><p id="fourth">Repeated sentence.</p></div></div></div>`;
-  document.body.append(article);
+  const article=createArticle();
   const deliver = () => onSurface({ kind: "xArticle", element: article, actionRow: article.querySelector('.actions'), textContainers: extractXArticleTextContainers(article) } as unknown as Parameters<typeof onSurface>[0]);
   deliver();
   await until(() => Boolean(article.querySelector('.native-controls [data-post-reading-button]')), "Article receives production read-aloud control");
-  const button = article.querySelector<HTMLButtonElement>('.native-controls [data-post-reading-button]')!;
-  check(button.closest('.native-controls') && !button.closest('h1'), "Speaker belongs to author control row, outside title and body");
-  const bounds = button.getBoundingClientRect(), caret = article.querySelector('.native-controls [data-testid="caret"]')!.getBoundingClientRect();
-  check(Math.abs((bounds.top+bounds.height/2)-(caret.top+caret.height/2)) <= 1 && bounds.right <= caret.left, "Speaker aligns with native overflow without overlap");
+  const button=verifyArticleSpeaker(article);
   deliver(); await wait(80); check(article.querySelectorAll('.native-controls [data-post-reading-button]').length === 1 && Boolean(article.querySelector('#embed [data-post-reading-button]')), "Surface redelivery retains one article speaker without stealing embedded controls");
   button.click(); await until(() => utterances.length > 0, "Actual production reader starts speech");
   const player = document.querySelector<HTMLElement>('.post-reading-player[data-visible="true"]')!;
@@ -94,3 +89,18 @@ async function run(): Promise<void> {
   abort.abort(); dispose();
 }
 run().then(() => { (globalThis as any).__articleReaderResult={passed:true,checks}; }).catch(error => { (globalThis as any).__articleReaderResult={passed:false,checks,error:String(error)}; dispose(); });
+
+function verifyArticleSpeaker(article: HTMLDivElement) {
+  const button=article.querySelector<HTMLButtonElement>('.native-controls [data-post-reading-button]')!;
+  check(button.closest('.native-controls')&&!button.closest('h1'),"Speaker belongs to author control row, outside title and body");
+  const bounds=button.getBoundingClientRect(),caret=article.querySelector('.native-controls [data-testid="caret"]')!.getBoundingClientRect();
+  check(Math.abs((bounds.top+bounds.height/2)-(caret.top+caret.height/2))<=1&&bounds.right<=caret.left,"Speaker aligns with native overflow without overlap");
+  return button;
+}
+
+function createArticle() {
+  const article=document.createElement("div"); article.dataset.testid="twitterArticleReadView";
+  article.innerHTML=`<header class="author"><div class="author-name" data-testid="User-Name"><a href="/fixture"><span>Fixture author</span></a></div><div class="native-controls"><button aria-label="Grok actions">G</button><button data-testid="caret" aria-label="More">…</button></div></header><article data-testid="tweet" id="embed"><span data-milxdy-tweet-slot="post-reading-header-action"><button data-post-reading-button="true">Embedded reader</button></span><button data-testid="caret">Embedded overflow</button></article><div class="hero" aria-label="Synthetic hero image"></div><h1 data-testid="twitter-article-title">Synthetic article title</h1><div class="actions" role="group"><button data-testid="reply">Reply</button><button data-testid="like">Like</button><button>Share</button></div><div data-testid="twitterArticleRichTextView"><div data-testid="longformRichTextComponent"><div><p id="first">First <span class="css-hidden">private hidden duplicate</span><span style="display:none">inline hidden</span><span class="css-invisible">invisible text</span><strong>bold</strong> paragraph with <a href="https://example.invalid/">https://example.invalid/</a> trailing words.</p><p id="second">Second     paragraph with <em>inline formatting</em> and a final sentence.</p><p id="third">Repeated sentence.</p><p id="fourth">Repeated sentence.</p></div></div></div>`;
+  document.body.append(article);
+  return article;
+}

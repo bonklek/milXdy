@@ -1,3 +1,4 @@
+import { assetSourceDir } from "./asset-directories.mjs";
 import { copyPopupAssets } from "./popup-assets.mjs";
 import { resolveCreationPlan, defaultBrowserOutputDir } from "./reviewed-creation-defaults.mjs";
 import { contentEntryPoints } from "./content-entry-points.mjs";
@@ -179,22 +180,6 @@ async function copyAssetDirectory(outputDir) {
   await cp(sourceDir, `${outDir}/${outputDir}`, { recursive: true });
 }
 
-function assetSourceDir(outputDir) {
-  const sourceByOutputDir = {
-    brand: "assets/brand",
-    icons: "assets/extension/icons",
-    "remilia-fonts": "assets/shared/fonts",
-    beetol: "assets/apps/beetol",
-    miladymaxxer: "assets/apps/milady-maxxer",
-    miladychanSpotlight: "assets/apps/miladychan-portal",
-    music: "assets/apps/music",
-    "post-reading": "assets/apps/post-reading",
-    remistats: "assets/apps/remistats",
-    wikiSidebar: "assets/apps/wiki-sidebar",
-    models: "assets/models",
-  };
-  return sourceByOutputDir[outputDir] || null;
-}
 
 async function copyGeneratedModelMetadata() {
   const sourceFile = "assets/models/milady-mobilenetv3-small.meta.json";

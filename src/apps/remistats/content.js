@@ -1,3 +1,4 @@
+import { cleanUsername, cleanRemiliaUsername, cleanExactXHandle, isExplicitPokeCooldownResponse } from "./poke-identity";
 import { refreshPokeAuthentication } from "./auth-poke-refresh";
 import { canShowPokeSignInHint, createPokeSignInHint } from "./poke-sign-in-hint";
 import { maintainBadgeTextFlow, releaseBadgeTextFlow, insertBadgeSlot, positionBadgeSlotNearTweetTime, markBadgeSlotEmpty, removeEmptyBadgeRow } from "./badge-flow";
@@ -534,23 +535,6 @@ function transformApiResponse(apiUser, fallbackHandle = '', allowLegacyIdentityF
   };
 }
 
-function cleanUsername(value) {
-  if (typeof value !== 'string') return '';
-  const match = value.replace(/^@/, '').trim().match(/[A-Za-z0-9_]{1,32}/);
-  return match ? match[0] : '';
-}
-
-function cleanRemiliaUsername(value) {
-  if (typeof value !== 'string') return '';
-  const candidate = value.trim().replace(/^[@~]+/, '');
-  return /^[A-Za-z0-9_.-]{1,64}$/.test(candidate) ? candidate : '';
-}
-
-function cleanExactXHandle(value) {
-  if (typeof value !== 'string') return '';
-  const candidate = value.trim().replace(/^@/, '');
-  return /^[A-Za-z0-9_]{1,15}$/.test(candidate) ? candidate : '';
-}
 
 async function processPokeTargetBatch(xHandles) {
   const requested = [...new Set(xHandles.map((value) => cleanExactXHandle(value).toLowerCase()).filter(Boolean))];
@@ -1398,27 +1382,6 @@ function installRemiStatsDelegation() {
   if (reminetDelegationInstalled) return;
   reminetDelegationInstalled = true;
 
-  const mouseoverHandler = async (event) => {
-    const badge = event.target.closest?.('[data-reminet-badge]');
-    if (!badge || !document.body.contains(badge)) return;
-    event.stopPropagation();
-    event.preventDefault();
-    const settings = await chrome.storage.sync.get(['showTooltips', 'soundsEnabled']);
-    if (settings.soundsEnabled !== false && window.reminetSounds) {
-      window.reminetSounds.playHover();
-    }
-    if (settings.showTooltips === false) return;
-    showSharedTooltip(badge);
-  };
-
-  const mouseoutHandler = (event) => {
-    const badge = event.target.closest?.('[data-reminet-badge]');
-    if (!badge) return;
-    const related = event.relatedTarget;
-    if (related instanceof Node && badge.contains(related)) return;
-    scheduleHideSharedTooltip();
-  };
-
   const focusinHandler = (event) => {
     const badge = event.target.closest?.('[data-reminet-badge]');
     if (!badge) return;
@@ -1594,31 +1557,6 @@ function findPokeXHandle(button) {
   return container ? extractUsername(container) : '';
 }
 
-function isExplicitPokeCooldownResponse(response) {
-  if (!response || response.authRequired) return false;
-  if (response.code === 'poke_cooldown') return true;
-  const data = response?.data || {};
-  const nested = data?.data || {};
-  const fields = [
-    response?.error,
-    data?.error,
-    data?.message,
-    data?.reason,
-    data?.code,
-    nested?.error,
-    nested?.message,
-    nested?.reason,
-    nested?.code,
-  ];
-  return fields.some(isExplicitPokeCooldownText);
-}
-
-function isExplicitPokeCooldownText(value) {
-  const text = String(value || '');
-  return /already\s+poked|poke(?:\s+is)?\s+on\s+cool\s*down|poke\s+cool\s*down|cool\s*down/i.test(text)
-    || /try again(?:\s+\w+){0,4}\s+to\s+poke/i.test(text)
-    || /try again(?:\s+\w+){0,4}\s+(?:after|when|once)(?:\s+\w+){0,4}\s+cool\s*down/i.test(text);
-}
 
 function startPokeCooldown(button, username, cooldownMs, source = 'official') {
   if (!lifecycleActive()) return;
@@ -2717,3 +2655,24 @@ function clearRemiStatsBadges() {
     clearReminetProcessing(node);
   }
 }
+
+const mouseoverHandler = async (event) => {
+  const badge = event.target.closest?.('[data-reminet-badge]');
+  if (!badge || !document.body.contains(badge)) return;
+  event.stopPropagation();
+  event.preventDefault();
+  const settings = await chrome.storage.sync.get(['showTooltips', 'soundsEnabled']);
+  if (settings.soundsEnabled !== false && window.reminetSounds) {
+    window.reminetSounds.playHover();
+  }
+  if (settings.showTooltips === false) return;
+  showSharedTooltip(badge);
+};
+
+const mouseoutHandler = (event) => {
+  const badge = event.target.closest?.('[data-reminet-badge]');
+  if (!badge) return;
+  const related = event.relatedTarget;
+  if (related instanceof Node && badge.contains(related)) return;
+  scheduleHideSharedTooltip();
+};

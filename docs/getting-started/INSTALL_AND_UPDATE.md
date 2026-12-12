@@ -4,10 +4,10 @@ milXdy is currently distributed as a GitHub beta for local browser testing. It i
 
 ## Install From A GitHub Release
 
-The 0.2.5 archives are available from the [experimental prerelease](https://github.com/bonklek/milXdy/releases/tag/v0.2.5-experimental).
-Version 0.2.4 remains the latest stable release.
+The 0.2.5 archives are available from the [0.2.5 release](https://github.com/bonklek/milXdy/releases/tag/v0.2.5).
+If you installed the October experimental build, replace it manually. Both builds use manifest version 0.2.5, so the updater will not prompt you.
 
-For Chrome, Brave, or Edge, the experimental archive is `milXdy-0.2.5-chromium.zip`. This is the
+For Chrome, Brave, or Edge, the archive is `milXdy-0.2.5-chromium.zip`. This is the
 normal Chromium release profile: its pinned public manifest key preserves
 extension ID `idlmhjcedjkmbkndigbiobfjadhlmgki` and the exact registered Remilia
 callback `https://idlmhjcedjkmbkndigbiobfjadhlmgki.chromiumapp.org/remilia-oauth`.

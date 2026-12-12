@@ -6,9 +6,9 @@ declaration, and acceptance matrix live in `bonklek/post-reading`. milXdy owns
 the public SDK runtime, shared services, trust policy, pinned source commit and
 package hash, and mirrors used to detect contract drift.
 
-The current pair is Post-reading `0.2.0-sdk.7` at commit
-`add0c55b5dfd07c664480cd9d56ca625658abdc7` with App SDK `0.2.5` and package
-SHA-256 `b4fcb5563e954523ba0926dba1dbd39f0c6c1c6752edb9668ba9ccc9ccc2cffc`.
+The current pair is Post-reading `0.2.0-sdk.8` at commit
+`6c77cb49ed8a357f142baf75fdebdfa74c5a5e8e` with App SDK `0.2.5` and package
+SHA-256 `85f0bce720d367b45d3d711466996f721ad462daad01ef7ffb1badb49f72352d`.
 
 Run the complete cross-repository proof from this repository with:
 

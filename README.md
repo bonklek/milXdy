@@ -8,7 +8,7 @@ milXdy is a beta Manifest V3 browser extension for X/Twitter. It combines severa
 
 This project is intended for GitHub beta distribution and local browser testing. It is not currently packaged through the Chrome Web Store or Firefox Add-ons.
 
-The latest stable release is **0.2.4**. [Version 0.2.5 is available as an experimental prerelease](https://github.com/bonklek/milXdy/releases/tag/v0.2.5-experimental).
+[Download milXdy 0.2.5 for Chromium or Firefox](https://github.com/bonklek/milXdy/releases/tag/v0.2.5).
 
 ## Features
 
@@ -119,7 +119,3 @@ Other integrated or local feature areas include Remilia Wiki linking, Post-readi
 ## License
 
 VPL for this repository unless otherwise noted. Upstream and bundled dependencies retain their own license terms. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Experimental 0.2.5
-
-[Download the experimental prerelease](https://github.com/bonklek/milXdy/releases/tag/v0.2.5-experimental). Version 0.2.4 remains the latest stable release.

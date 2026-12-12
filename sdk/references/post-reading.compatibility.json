@@ -1,9 +1,8 @@
 {
   "schemaVersion": 1,
   "packageId": "post-reading",
-  "packageVersion": "0.2.0-sdk.7",
+  "packageVersion": "0.2.0-sdk.8",
   "sourceRepository": "https://github.com/bonklek/post-reading",
-  "sourceBranch": "codex/18-dark-controls",
   "milxdyRepository": "https://github.com/bonklek/milXdy",
   "appSdk": {
     "minVersion": "0.2.5",

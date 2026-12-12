@@ -75,18 +75,23 @@ const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => res
   broken = true; nativeButton.click(); await new Promise(resolve => setTimeout(resolve, 10));
   check(nativeOpens === 2 && nativeDialog, 'Failed package menu did not fall back to native reply');
   nativeDialog!.remove(); nativeDialog = null;
-  let staleCalls = 0;
-  const removeStale = installReplyActionClickHost({ ownerToken: 'stale', disposed: () => false, canHandle: () => true, report() {}, fallback() {}, open: async () => { staleCalls++; } });
-  let currentCalls = 0;
-  const removeCurrent = installReplyActionClickHost({ ownerToken: 'newest', disposed: () => false, canHandle: () => true, report() {}, fallback() {}, open: async () => { currentCalls++; } });
-  nativeButton.click(); await frame();
-  check(staleCalls === 0 && currentCalls === 1, 'Stale runtime intercepted Reply');
-  removeStale();
+  const { currentCalls, removeCurrent } = await verifyHostReplacement(nativeButton);
   const cancel = openNativeReply(nativeButton); cancel(); await new Promise(resolve => setTimeout(resolve, 10));
   check(nativeOpens === 2, 'Cancelled replay still opened native composer');
   const cancelReplay = openNativeReply(nativeButton); await new Promise(resolve => setTimeout(resolve, 10));
-  check(nativeOpens === 3 && currentCalls === 1, 'Native reply replay was intercepted as a new menu');
+  check(nativeOpens === 3 && currentCalls() === 1, 'Native reply replay was intercepted as a new menu');
   cancelReplay(); removeHost(); removeCurrent(); (nativeDialog as HTMLElement | null)?.remove(); nativeButton.remove();
   document.removeEventListener('click', outsideClick);
   (globalThis as any).__replyMenuResult = { passed: true, opensUpward: true, reversedDomOrder: true, restoresDownwardOrder: true, noScrollbars: true, selectionPreserved: true, oversizedMenuFits: true, nativeComposerStaysOpen: true, failedMenuFallsBack: true, staleRuntimeIgnored: true, nativeReplayNotReintercepted: true };
 })().catch(error => { (globalThis as any).__replyMenuResult = { passed: false, error: String(error) }; });
+
+async function verifyHostReplacement(nativeButton: HTMLButtonElement) {
+  let staleCalls=0;
+  const removeStale=installReplyActionClickHost({ ownerToken: 'stale',disposed: () => false,canHandle: () => true,report() { },fallback() { },open: async () => { staleCalls++; } });
+  let currentCalls=0;
+  const removeCurrent=installReplyActionClickHost({ ownerToken: 'newest',disposed: () => false,canHandle: () => true,report() { },fallback() { },open: async () => { currentCalls++; } });
+  nativeButton.click(); await frame();
+  check(staleCalls===0&&currentCalls===1,'Stale runtime intercepted Reply');
+  removeStale();
+  return { currentCalls: () => currentCalls, removeCurrent };
+}

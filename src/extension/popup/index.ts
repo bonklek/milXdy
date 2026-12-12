@@ -1,3 +1,4 @@
+import { performanceModeSummary } from "./performance-summary";
 import { renderStatusGroups } from "./status-summary";
 import { NON_FOLLOWED_GIF_FILTER_KEY, VIDEO_POST_FILTER_KEY } from "../../platform/runtime/feed-media-filters";
 import { renderAppearancePresentation } from "./settings-appearance-view";
@@ -43,8 +44,8 @@ import {
 import {
   PERFORMANCE_MODE_KEY,
   budgetForPerformanceMode,
-  normalizePerformanceMode,
   type PerformanceMode,
+  normalizePerformanceMode,
 } from "../../platform/settings/performance-mode";
 import {
   createProfilePack,
@@ -392,24 +393,6 @@ function setupPerformanceModeControl(): void {
   render();
 }
 
-function performanceModeSummary(mode: PerformanceMode): string {
-  const budget = budgetForPerformanceMode(mode);
-  const preload = budget.idlePreloadDelayMs === null
-    ? "no idle preload"
-    : `idle preload after ${Math.round(budget.idlePreloadDelayMs / 1000)}s`;
-  const safety = budget.safetyScanIntervalMs === null
-    ? "no safety scans"
-    : `safety scan ${Math.round(budget.safetyScanIntervalMs / 1000)}s`;
-  const diagnostics = budget.diagnostics ? ", diagnostics on" : "";
-  const label = mode === "fast"
-    ? "Fast keeps X responsive"
-    : mode === "balanced"
-      ? "Balanced is the default"
-      : mode === "full"
-        ? "Full warms more apps"
-        : "Developer records extra diagnostics";
-  return `${label}: ${budget.maxIdleTasksPerFrame} idle tasks/frame, ${budget.networkConcurrency} network slots, ${preload}, ${safety}${diagnostics}.`;
-}
 
 async function setupOnboarding(): Promise<void> {
   const root = document.getElementById("onboardingStart");
@@ -691,19 +674,7 @@ function setupPostReadingVoiceSelect(): void {
 }
 
 async function setupVisualSettings(): Promise<void> {
-  const presetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-visual-preset]"));
-  const apply = document.getElementById("visualApply") as HTMLButtonElement | null;
-  const saveAs = document.getElementById("visualSaveAs") as HTMLButtonElement | null;
-  const deleteTheme = document.getElementById("visualDeleteTheme") as HTMLButtonElement | null;
-  const exportButton = document.getElementById("visualExport") as HTMLButtonElement | null;
-  const copyShareButton = document.getElementById("visualCopyShare") as HTMLButtonElement | null;
-  const importButton = document.getElementById("visualImport") as HTMLButtonElement | null;
-  const importShareButton = document.getElementById("visualImportShare") as HTMLButtonElement | null;
-  const importFile = document.getElementById("visualImportFile") as HTMLInputElement | null;
-  const exportPackButton = document.getElementById("profilePackExport") as HTMLButtonElement | null;
-  const importPackButton = document.getElementById("profilePackImport") as HTMLButtonElement | null;
-  const importPackFile = document.getElementById("profilePackImportFile") as HTMLInputElement | null;
-  const themeSelect = document.getElementById("visualThemeSelect") as HTMLSelectElement | null;
+  const { presetButtons, apply, saveAs, deleteTheme, exportButton, copyShareButton, importButton, importShareButton, importFile, exportPackButton, importPackButton, importPackFile, themeSelect } = visualSettingsControls();
   if (
     !presetButtons.length
     || !apply
@@ -787,6 +758,23 @@ async function setupVisualSettings(): Promise<void> {
     if (file) void importProfilePack(file);
     importPackFile.value = "";
   });
+}
+
+function visualSettingsControls() {
+  const presetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-visual-preset]"));
+  const apply = document.getElementById("visualApply") as HTMLButtonElement | null;
+  const saveAs = document.getElementById("visualSaveAs") as HTMLButtonElement | null;
+  const deleteTheme = document.getElementById("visualDeleteTheme") as HTMLButtonElement | null;
+  const exportButton = document.getElementById("visualExport") as HTMLButtonElement | null;
+  const copyShareButton = document.getElementById("visualCopyShare") as HTMLButtonElement | null;
+  const importButton = document.getElementById("visualImport") as HTMLButtonElement | null;
+  const importShareButton = document.getElementById("visualImportShare") as HTMLButtonElement | null;
+  const importFile = document.getElementById("visualImportFile") as HTMLInputElement | null;
+  const exportPackButton = document.getElementById("profilePackExport") as HTMLButtonElement | null;
+  const importPackButton = document.getElementById("profilePackImport") as HTMLButtonElement | null;
+  const importPackFile = document.getElementById("profilePackImportFile") as HTMLInputElement | null;
+  const themeSelect = document.getElementById("visualThemeSelect") as HTMLSelectElement | null;
+  return { presetButtons, apply, saveAs, deleteTheme, exportButton, copyShareButton, importButton, importShareButton, importFile, exportPackButton, importPackButton, importPackFile, themeSelect };
 }
 
 function setupPresetSelection(buttons: HTMLButtonElement[], themeSelect: HTMLSelectElement): void {

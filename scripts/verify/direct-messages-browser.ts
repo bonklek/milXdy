@@ -108,13 +108,17 @@ async function run() {
     check(Boolean(action()), 'Group chat route exposes action even when extraction is unavailable');
     await runtime.dispose();
     check(!action() && !review(), 'Production lifecycle disposal removes DM action and review');
-    const bounded = document.createElement('div'); shadow.append(bounded); bounded.textContent = 'Synthetic oversized message. '.repeat(4000);
-    const boundedHtml = bounded.innerHTML; const painter = createConversationHighlight();
-    check(!painter.paint(bounded, bounded.textContent, 0) && bounded.innerHTML === boundedHtml && !CSS.highlights.has('milxdy-private-message-word'), 'Oversized messages skip range allocation without changing playback source DOM');
-    bounded.innerHTML = '<span>Reviewed source</span>'; painter.paint(bounded, 'Reviewed source', 0);
-    bounded.innerHTML = '<a href="https://example.invalid/updated">Updated by host</a>'; const updated = bounded.innerHTML;
-    check(!painter.paint(bounded, 'Reviewed source', 0) && bounded.innerHTML === updated && !CSS.highlights.has('milxdy-private-message-word'), 'Host-recycled text invalidates range paint without restoring stale reviewed markup'); painter.clear();
+    verifyHighlightLimits(shadow);
     return {passed:true,checks,liveModernStructureVerified:true,livePrivatePlaybackTested:false};
   } finally { await runtime.dispose(); URL.revokeObjectURL(moduleUrl); }
 }
 run().then(result => (globalThis as any).__dmReaderResult = result).catch(error => (globalThis as any).__dmReaderResult = {passed:false,checks,error:String(error)});
+
+function verifyHighlightLimits(shadow: ShadowRoot) {
+  const bounded=document.createElement('div'); shadow.append(bounded); bounded.textContent='Synthetic oversized message. '.repeat(4000);
+  const boundedHtml=bounded.innerHTML; const painter=createConversationHighlight();
+  check(!painter.paint(bounded,bounded.textContent,0)&&bounded.innerHTML===boundedHtml&&!CSS.highlights.has('milxdy-private-message-word'),'Oversized messages skip range allocation without changing playback source DOM');
+  bounded.innerHTML='<span>Reviewed source</span>'; painter.paint(bounded,'Reviewed source',0);
+  bounded.innerHTML='<a href="https://example.invalid/updated">Updated by host</a>'; const updated=bounded.innerHTML;
+  check(!painter.paint(bounded,'Reviewed source',0)&&bounded.innerHTML===updated&&!CSS.highlights.has('milxdy-private-message-word'),'Host-recycled text invalidates range paint without restoring stale reviewed markup'); painter.clear();
+}

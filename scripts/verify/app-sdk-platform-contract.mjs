@@ -149,8 +149,7 @@ function verifyChatConnectionContract({ requireIncludes, requireNotIncludes }) {
   requireIncludes(reminetChatContent, 'await controller.requestReconciliation("manual")', "Chat recheck must request an official REST reconciliation");
   requireIncludes(reminetChatConnectionView, 'data-chat-action="login"', "Disconnected Chat must offer an explicit extension login handoff");
   requireIncludes(reminetChatContent, 'type: "reminetChat:openLogin"', "Chat login must use its narrow routed handoff");
-  requireIncludes(reminetChatBackground, "await chrome.action.openPopup()", "Chat login must first open the extension popup");
-  requireIncludes(reminetChatBackground, 'chrome.runtime.getURL("popup.html?focus=remilia-login")', "Chat login fallback must stay on the extension popup");
+  requireIncludes(reminetChatBackground, "return openRemiliaLoginSettings()", "Chat must delegate to the shared popup and settings handoff");
   requireIncludes(remiliaAuthRouter, 'chrome.runtime.getURL("popup.html")', "Auth actions must identify the shipped extension popup");
   requireIncludes(remiliaAuthRouter, "actual.pathname === expected.pathname", "Popup-tab auth must reject unrelated extension pages");
   requireIncludes(remiliaAuthRouter, "sender.frameId !== 0", "Popup-tab auth must reject subframe requests");

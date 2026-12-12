@@ -1,4 +1,5 @@
-import { isGrokActionControl } from "./grok-action-control";
+import { createReplyPanel, replyEscapeHandler } from "./reply-action-panel";
+import { isGrokActionControl } from "../../lib/grok-action-control";
 import { tweetOwnsNode, quotedTweetRoot, tweetBadgeAnchor } from "../scanner/tweet-ownership";
 import { handleHubEscape, focusHubInitialControl } from "./hub-focus";
 import { playCatalogLaunchSound } from "./catalog-launch-sound";
@@ -1875,15 +1876,7 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
       return;
     }
     const controller = new AbortController();
-    const panel = document.createElement("section");
-    panel.className = "milxdy-reply-action-panel";
-    panel.dataset.appId = app.id;
-    panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", `${app.name} reply options`);
-    const shadow = panel.attachShadow({ mode: "open" });
-    const surface = document.createElement("div");
-    surface.className = "milxdy-reply-action-surface";
-    shadow.append(surface);
+    const { panel, shadow, surface } = createReplyPanel(app);
     let panelSizeObserver: ResizeObserver | null = null;
     const positionReplyActionPanel = () => positionReplyActionPanelFor(button, panel);
     const close = () => {
@@ -1904,12 +1897,7 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
       if (panel.contains(event.target as Node) || button.contains(event.target as Node)) return;
       close();
     };
-    const dismissOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" && event.key !== "Esc" && event.code !== "Escape" && event.keyCode !== 27) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      close();
-    };
+    const dismissOnEscape = replyEscapeHandler(close);
     const storageDefaults = replyTemplateStorageDefaults(app.replyAction?.templates || [], app.settings || []);
     const stored = Object.keys(storageDefaults).length > 0 ? await safeLocalGet(storageDefaults) : null;
     if (superseded()) return;

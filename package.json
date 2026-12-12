@@ -8,6 +8,7 @@
   "description": "An integrated X/Twitter experience enhancer by consolidating multiple browser extensions.",
   "license": "VPL",
   "scripts": {
+    "prepare": "npm run build:composer-kit-package",
     "build": "node scripts/build/build-extension.mjs --target=chromium",
     "build:chromium": "node scripts/build/build-extension.mjs --target=chromium",
     "build:firefox": "node scripts/build/build-extension.mjs --target=firefox",

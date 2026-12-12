@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "packageId": "post-reading",
-  "packageVersion": "0.2.0-sdk.7",
+  "packageVersion": "0.2.0-sdk.8",
   "appSdkVersion": "0.2.5",
   "browserTarget": "chromium",
   "scenarios": [

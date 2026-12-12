@@ -2,7 +2,12 @@
 
 ## 0.2.5
 
-Status: experimental prerelease. The latest stable release is 0.2.4.
+- A full-page settings and appearance editor, an optional video post filter
+  on X, and Beetol inventory and claim timers.
+- Improved sign-in recovery, poke feedback, wiki previews, quick replies,
+  and recovery from temporary extension errors.
+- Automatic voice selection can retry with a local voice in the same language
+  if a remote voice fails before playback starts.
 
 See [milXdy 0.2.5 release notes](docs/releases/RELEASE_NOTES_0.2.5.md).
 
