@@ -36,7 +36,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: bonklek/post-reading
-          ref: 6c77cb49ed8a357f142baf75fdebdfa74c5a5e8e
+          ref: 008bb96c5cd158dc9f00dae8dc0663afe9f794d7
           path: post-reading-sdk
 
       - name: Set up Node
