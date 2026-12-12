@@ -1,5 +1,6 @@
+import { closeBrowserFixture } from "./close-browser-fixture.mjs";
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import esbuild from 'esbuild';
@@ -51,4 +52,6 @@ try {
   const result = evaluated.result.value;
   if (process.env.SCREENSHOT_PATH) { const screenshot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }); await writeFile(process.env.SCREENSHOT_PATH, Buffer.from(screenshot.data, 'base64')); }
   console.log(JSON.stringify(result, null, 2)); if (!result.passed) process.exitCode = 1;
-} finally { websocket?.close(); child?.kill(); server?.close(); await new Promise(resolve => setTimeout(resolve, 100)); await rm(root, { recursive: true, force: true }); }
+} finally {
+  await closeBrowserFixture({ child, websocket, root, server });
+}

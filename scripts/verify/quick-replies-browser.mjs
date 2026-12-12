@@ -1,5 +1,6 @@
+import { closeBrowserFixture } from "./close-browser-fixture.mjs";
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -46,4 +47,6 @@ try {
   if (keyboard.result.value !== 'milady') throw new Error('Keyboard Enter did not select focused template');
   result.assertions++; result.checks.push('Trusted keyboard Enter activates the focused template');
   console.log(JSON.stringify(result, null, 2)); if (!result.passed) process.exitCode = 1;
-} finally { websocket?.close(); child?.kill(); await new Promise(resolve => setTimeout(resolve, 100)); await rm(root, { recursive: true, force: true }); }
+} finally {
+  await closeBrowserFixture({ child, websocket, root });
+}
