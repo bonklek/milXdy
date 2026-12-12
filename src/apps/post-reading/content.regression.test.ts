@@ -35,8 +35,8 @@ describe("Post-reading content regression contracts", () => {
 
   it("keeps smooth mode for estimated progress and retains long-text segmentation", () => {
     const body = functionBody("updateTweetHighlight");
-    expect(body).toContain("const highlightMode = configuredHighlightMode;");
-    expect(body).not.toContain('configuredHighlightMode === "smooth" && !state.hasSyncedBoundaries');
+    expect(body).toContain("const highlightMode = effectiveHighlightMode(target);");
+    expect(body).not.toContain('!state.hasSyncedBoundaries');
     expect(functionBody("findHighlightTargets")).toContain("target.segments = buildSmoothHighlightSegments(target)");
   });
 
