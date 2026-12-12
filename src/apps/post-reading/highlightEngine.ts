@@ -23,6 +23,7 @@ type PrepareTokenOptions = {
 };
 
 type SmoothPaintOptions = {
+  mediaProgress?: () => number;
   charLength?: number | null;
   snapToCurrent?: boolean;
   textLength?: number;
@@ -184,6 +185,7 @@ export class TextHighlightEngine {
 
   paintSmooth(tokens: HTMLElement[], relativeIndex: number, options: SmoothPaintOptions = {}): HTMLElement | null {
     if (tokens.length === 0) return null;
+    if (options.mediaProgress) return this.paintMedia(tokens, relativeIndex, options.charLength, options.mediaProgress, options.animate === false);
     const previousRelativeIndex = this.lastRelativeIndex;
     this.updateBoundaryCalibration(relativeIndex, options.boundaryElapsedTime);
     const textLength = options.textLength ?? inferTextLength(tokens);
@@ -333,6 +335,27 @@ export class TextHighlightEngine {
     }
     if (this.lastBoundaryAt !== null) return now - this.lastBoundaryAt;
     return null;
+  }
+
+  private paintMedia(tokens: HTMLElement[], start: number, length: number | null | undefined, progress: () => number, paused = false) {
+    this.clearSmoothAnimation();
+    this.smoothVisualIndex = start;
+    this.snapSmoothAt(tokens, start);
+    const end = start + (length ?? 1);
+    const active = tokens.filter(token => tokenStart(token) < end && tokenStart(token) + tokenReadableLength(token) > start);
+    let previous = -1;
+    const draw = () => {
+      const fraction = progress();
+      if (fraction !== previous) {
+        const cursor = start + (end - start) * fraction;
+        this.smoothVisualIndex = start;
+        this.snapSmoothAt(active, cursor);
+        previous = fraction;
+      }
+      if (active.length && fraction < 1 && !paused) this.smoothAnimationFrame = window.requestAnimationFrame(draw);
+    };
+    draw();
+    return active[0] ?? null;
   }
 
   private snapSmoothAt(tokens: HTMLElement[], cursorIndex: number): void {

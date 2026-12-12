@@ -7,8 +7,8 @@ the public SDK runtime, shared services, trust policy, pinned source commit and
 package hash, and mirrors used to detect contract drift.
 
 The current pair is Post-reading `0.2.0-sdk.8` at commit
-`008bb96c5cd158dc9f00dae8dc0663afe9f794d7` with App SDK `0.2.5` and package
-SHA-256 `ec4c2dd6579c95ab39c9fed64e8ca18e6b492967f4d0e42e6e3da825098c5277`.
+`f8022f5d546b57f10e1aa535353539f54a4f1a1d` with App SDK `0.2.5` and package
+SHA-256 `ba902a7db8d4e3e08cee2a0dae71e771c3dadf87de091edc0d74b4560318a7d8`.
 
 Run the complete cross-repository proof from this repository with:
 

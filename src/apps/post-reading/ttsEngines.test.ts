@@ -112,3 +112,15 @@ describe("shared native speech queue ownership", () => {
     expect(f.queue.map(item=>item.text)).toEqual(["Synthetic after probe"]);expect(f.synthesis.cancel).toHaveBeenCalledTimes(cancels);current.stop();
   });
 });
+
+it("accepts sentence events as playback evidence without treating them as word markers", async () => {
+  const fixture = nativeFlagFixture();
+  const session = await fixture.engine.speak(fixture.request);
+  fixture.utterance().onboundary?.({ name: "sentence", charIndex: 0, charLength: 24 } as SpeechSynthesisEvent);
+  expect(fixture.request.onStart).toHaveBeenCalledOnce();
+  expect(fixture.request.onBoundary).not.toHaveBeenCalled();
+  fixture.utterance().onboundary?.({ name: "word", charIndex: 0, charLength: 9 } as SpeechSynthesisEvent);
+  expect(fixture.request.onBoundary).toHaveBeenCalledOnce();
+  session.stop();
+  vi.unstubAllGlobals();
+});

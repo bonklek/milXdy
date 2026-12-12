@@ -29,7 +29,7 @@ Tweet reading and Wiki reading share the reader runtime but pause each other so 
 
 Word and paragraph highlighting is most accurate with browser voices that report stable speech boundaries. milXdy probes voices and prefers known boundary-capable voices; other voices use an estimated smooth-highlight fallback for both feed posts and Wiki playback.
 
-Custom HTTP TTS can return audio plus optional timing boundaries. Remote endpoints and returned remote audio URLs are rejected; use a loopback local service. When boundaries are provided, Post-reading can keep highlighting and seeking closer to the spoken audio.
+For audio with word timing, choose **Custom HTTP endpoint** and **Use endpoint boundaries**. With a complete timestamp map, playback controls the highlighted word through pauses and seeks. The smooth fill interpolates between markers. Missing or invalid timing falls back to estimated positions. [Run the local macOS example or connect another provider](../../scripts/tts/README.md). Only loopback endpoints are supported.
 
 OCR runs locally and can miss stylized, low-resolution, or low-contrast text. Image OCR is restricted to attached X/Twitter media from `https://pbs.twimg.com/media/...` and fetches those images without cookies. Voice availability depends on the browser and operating system.
 

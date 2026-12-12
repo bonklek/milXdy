@@ -15,7 +15,7 @@ import { configurePostReadingAssetResolver, postReadingAssetUrl } from "./assetU
 import { configureFullQuoteRuntimeMessage, fetchEmbeddedQuote, fetchFullQuote, getLastEmbeddedQuoteDiagnostic, type FullQuoteFetchResult } from "./fullQuote";
 import { TextHighlightEngine, estimateHighlightTokenCount } from "./highlightEngine";
 import { isSmoothHighlightDiscontinuity, resolveContinuousHighlightMode } from "./highlightPolicy";
-import { HighlightProgressClock } from "./highlightProgress";
+import { HighlightProgressClock, type HighlightSpeechState, mediaPaintOptions } from "./highlightProgress";
 import { icon } from "./icons";
 import {
   findExplicitPostTarget,
@@ -122,20 +122,6 @@ type WikiHighlightMessage = {
   autoScroll?: boolean;
   speechRate?: number;
   status?: string;
-};
-
-type HighlightSpeechState = {
-  status: string;
-  text?: string;
-  chunkIndex: number;
-  chunkCount: number;
-  chunkStart: number | null;
-  charIndex: number | null;
-  charLength: number | null;
-  boundaryElapsedTime: number | null;
-  hasSyncedBoundaries: boolean;
-  hasStarted?: boolean;
-  isPriming?: boolean;
 };
 
 let activeWikiDocument: WikiReadableDocument | null = null;
@@ -1740,7 +1726,7 @@ function updateTweetHighlight(state: HighlightSpeechState): void {
   lastChunkIndex = state.chunkIndex;
   const absoluteIndex = currentSpeechAbsoluteIndex(state);
   updateOcrSkipAvailability(absoluteIndex);
-  if (absoluteIndex === null) return;
+  if (absoluteIndex === null) return state.mediaTimed ? clearHighlightVisuals() : undefined;
 
   const target = findActiveHighlightTarget(absoluteIndex);
   if (readingPrivateConversation) {
@@ -1804,7 +1790,7 @@ function updateTweetHighlight(state: HighlightSpeechState): void {
     charLength: state.charLength,
     textLength: paintTarget.text.length,
     snapToCurrent: highlightJumped || state.status !== "speaking",
-    animate: true,
+    ...mediaPaintOptions(state, speech.mediaProgress()),
     boundaryElapsedTime: state.boundaryElapsedTime ?? null,
   });
   const paintMs = performance.now() - paintStartedAt;

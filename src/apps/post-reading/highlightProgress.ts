@@ -5,7 +5,22 @@ export type HighlightProgressState = {
   chunkStart: number | null;
   charIndex: number | null;
   hasSyncedBoundaries: boolean;
+  mediaTimed?: boolean;
+  charLength?: number | null;
 };
+
+export type HighlightSpeechState = HighlightProgressState & {
+  chunkCount: number;
+  charLength: number | null;
+  boundaryElapsedTime: number | null;
+  hasStarted?: boolean;
+  isPriming?: boolean;
+};
+
+export function mediaPaintOptions(state: HighlightSpeechState, progress?: () => number) {
+  if (!state.mediaTimed) return { animate: true };
+  return { mediaProgress: progress, animate: Boolean(progress) && state.status === "speaking" };
+}
 
 const BOUNDARY_STALL_MS = 420;
 const LIVE_TICK_MS = 90;
@@ -53,12 +68,14 @@ export class HighlightProgressClock {
   resolveIndex(state: HighlightProgressState, now: number, charsPerSecond: number, chunkEnd: number, firstTarget = 0): number | null {
     if (state.chunkStart === null) return null;
     this.observe(state, now);
+    if (state.mediaTimed && state.charIndex === null) return null;
     let boundaryIndex = state.charIndex ?? this.boundaryIndex;
     // Web Speech includes the opening quote in the first spoken word.
     if (boundaryIndex !== null && boundaryIndex + 1 === firstTarget && state.text?.[boundaryIndex] === '"') {
       boundaryIndex = firstTarget;
       this.lastResolvedIndex = firstTarget;
     }
+    if (state.mediaTimed) return boundaryIndex;
     if (state.status !== "speaking") {
       return this.lastResolvedIndex ?? boundaryIndex ?? state.chunkStart;
     }
@@ -70,7 +87,9 @@ export class HighlightProgressClock {
       return boundaryIndex;
     }
     const boundaryAge = Math.max(0, now - this.boundaryObservedAt);
-    if (state.hasSyncedBoundaries && boundaryIndex !== null && boundaryAge < BOUNDARY_STALL_MS) {
+    // A reported word can legitimately outlast the generic stall threshold.
+    const grace = state.charLength ? Math.min(3000, BOUNDARY_STALL_MS + state.charLength * 1000 / Math.max(4, charsPerSecond)) : BOUNDARY_STALL_MS;
+    if (state.hasSyncedBoundaries && boundaryIndex !== null && boundaryAge < grace) {
       this.lastResolvedIndex = boundaryIndex;
       return boundaryIndex ?? state.chunkStart;
     }
@@ -89,7 +108,7 @@ export class HighlightProgressClock {
   }
 
   nextUpdateDelay(state: HighlightProgressState, now: number): number | null {
-    if (state.status !== "speaking" || state.chunkStart === null) return null;
+    if (state.mediaTimed || state.status !== "speaking" || state.chunkStart === null) return null;
     this.observe(state, now);
     if (!state.hasSyncedBoundaries || this.boundaryIndex === null) return LIVE_TICK_MS;
     const boundaryAge = Math.max(0, now - this.boundaryObservedAt);

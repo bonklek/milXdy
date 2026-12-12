@@ -17,7 +17,7 @@
     "src/apps/milady-maxxer/styles.ts": 1916,
     "src/apps/miladychan-portal/content.ts": 841,
     "src/apps/music/content.ts": 3137,
-    "src/apps/post-reading/content.ts": 2410,
+    "src/apps/post-reading/content.ts": 2397,
     "src/apps/post-reading/player.ts": 777,
     "src/apps/reminet-chat/content.ts": 2550,
     "src/apps/remistats/content.js": 2359,
@@ -54,8 +54,6 @@
     "src/apps/post-reading/content.ts:updateTweetHighlight#1": 104,
     "src/apps/post-reading/player.ts:renderSettings#1": 219,
     "src/apps/post-reading/player.ts:constructor#1": 112,
-    "src/apps/post-reading/speech.ts:startCurrentChunk#1": 82,
-    "src/apps/post-reading/ttsEngines.ts:speak#2": 126,
     "src/apps/remistats/content.js:insertProfileBadge#1": 122,
     "src/apps/remistats/content.js:createScoreBadge#1": 81,
     "src/apps/root-visuals/content.ts:setupHomeLogoReplacement#1": 88,
@@ -186,7 +184,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2410
+      "maximumLogicalLines": 2397
     },
     {
       "id": "existing-emergency-src-apps-reminet-chat-content-ts",

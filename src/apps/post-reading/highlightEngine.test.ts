@@ -266,3 +266,15 @@ describe("TextHighlightEngine word mode", () => {
     expect(third.dataset.postReadingCurrentWord).toBeUndefined();
   });
 });
+
+it("uses the sampled media position for smooth fill, including backward seeks", () => {
+  const engine = new TextHighlightEngine();
+  const words = [token(0, "abcd"), token(4, "efgh")];
+  const paint = (index: number, progress: number) => {
+    engine.paintSmooth(words, index, { charLength: 4, mediaProgress: () => progress, animate: false });
+    return words.map(word => word.style.getPropertyValue("--post-reading-fill"));
+  };
+  expect(paint(0, 0.5)).toEqual(["50%", "0%"]);
+  expect(paint(4, 0.25)).toEqual(["100%", "25%"]);
+  expect(paint(0, 0.25)).toEqual(["25%", "0%"]);
+});

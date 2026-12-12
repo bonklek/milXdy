@@ -1,9 +1,11 @@
+import { playMedia } from "./media-playback";
 import type { PostReadingSettings } from "./shared/types";
 
 export type TtsBoundary = {
   charIndex: number;
   charLength: number | null;
   elapsedTime?: number;
+  estimated?: boolean;
 };
 
 export type TtsEngineCapabilities = {
@@ -16,7 +18,7 @@ export type TtsRequest = {
   text: string;
   settings: PostReadingSettings;
   signal?: AbortSignal;
-  onStart: () => void;
+  onStart: (mediaTimed?: boolean) => void;
   onBoundary: (boundary: TtsBoundary) => void;
   onEnd: () => void;
   onError: (message: string) => void;
@@ -27,7 +29,8 @@ export type TtsSession = {
   resume: () => void;
   stop: () => void;
   hasSyncedBoundaries: boolean;
-  seekToCharIndex?: (charIndex: number) => void;
+  seekToCharIndex?: (charIndex: number) => boolean;
+  mediaProgress?: () => number;
 };
 
 export type TtsEngine = {
@@ -66,12 +69,6 @@ type CustomSpeechResponse = {
   audioBase64?: unknown;
   audioContentType?: unknown;
   boundaries?: unknown;
-};
-
-type CustomBoundary = {
-  charIndex: number;
-  charLength: number | null;
-  elapsedTime: number;
 };
 
 const MAX_CUSTOM_TTS_AUDIO_BYTES = 20 * 1024 * 1024;
@@ -116,6 +113,7 @@ export class WebSpeechEngine implements TtsEngine {
     request.signal?.addEventListener("abort", abortPlayback, { once: true });
     utterance.onboundary = (event) => {
       if (stopped || !ownership.owns()) return;
+      if (event.name && event.name.toLowerCase() !== "word") return acknowledgeStart();
       if (!Number.isFinite(event.charIndex) || event.charIndex < 0) return;
       acknowledgeStart();
       request.onBoundary({
@@ -243,15 +241,17 @@ export class CustomHttpTtsEngine implements TtsEngine {
     let payload: ReturnType<typeof normalizeCustomResponse>;
     try {
       const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        text: request.text,
-        rate: request.settings.speed,
-        volume: request.settings.volume,
-        voiceURI: request.settings.voiceURI,
-      }),
-      signal: abort.signal,
+        credentials: "omit",
+        redirect: "error",
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: request.text,
+          rate: request.settings.speed,
+          volume: request.settings.volume,
+          voiceURI: request.settings.voiceURI,
+        }),
+        signal: abort.signal,
       });
       if (!response.ok) throw new Error(`Custom TTS endpoint returned HTTP ${response.status}.`);
       payload = normalizeCustomResponse(await response.json());
@@ -263,105 +263,7 @@ export class CustomHttpTtsEngine implements TtsEngine {
       if (payload.revokeUrl) URL.revokeObjectURL(payload.audioUrl);
       throw new DOMException("Speech canceled", "AbortError");
     }
-    const audio = new Audio(payload.audioUrl);
-    audio.volume = request.settings.volume;
-    const timers = new Set<number>();
-    let stopped = false;
-    let startedAt = 0;
-    let pausedAt = 0;
-
-    const clearTimers = () => {
-      for (const timer of timers) window.clearTimeout(timer);
-      timers.clear();
-    };
-    const scheduleBoundaries = (fromElapsed = 0) => {
-      clearTimers();
-      startedAt = performance.now() - fromElapsed * 1000;
-      for (const boundary of payload.boundaries) {
-        if (boundary.elapsedTime < fromElapsed) continue;
-        const delay = Math.max(0, (boundary.elapsedTime - fromElapsed) * 1000);
-        const timer = window.setTimeout(() => {
-          timers.delete(timer);
-          if (!stopped) request.onBoundary(boundary);
-        }, delay);
-        timers.add(timer);
-      }
-    };
-    const currentElapsed = () => Math.max(0, (performance.now() - startedAt) / 1000);
-
-    audio.addEventListener("ended", () => {
-      if (stopped) return;
-      clearTimers();
-      request.onEnd();
-    });
-    audio.addEventListener("error", () => {
-      if (stopped) return;
-      clearTimers();
-      request.onError("Custom TTS audio playback failed.");
-    });
-
-    const cancelPendingPlayback = () => {
-      audio.pause();
-      audio.removeAttribute("src");
-      audio.load();
-      if (payload.revokeUrl) URL.revokeObjectURL(payload.audioUrl);
-    };
-    let startDeadline: number | null = null;
-    let rejectPendingPlayback: (() => void) | null = null;
-    const pendingPlaybackAbort = new Promise<never>((_, reject) => {
-      const rejectCanceled = () => {
-        cancelPendingPlayback();
-        reject(new DOMException("Speech canceled", "AbortError"));
-      };
-      rejectPendingPlayback = rejectCanceled;
-      request.signal?.addEventListener("abort", rejectCanceled, { once: true });
-      startDeadline = window.setTimeout(() => {
-        cancelPendingPlayback();
-        reject(new Error("Custom TTS audio playback timed out"));
-      }, 15_000);
-    });
-    try {
-      await Promise.race([audio.play(), pendingPlaybackAbort]);
-    } catch (error) {
-      cancelPendingPlayback();
-      throw error;
-    } finally {
-      if (startDeadline !== null) window.clearTimeout(startDeadline);
-      if (rejectPendingPlayback) request.signal?.removeEventListener("abort", rejectPendingPlayback);
-    }
-    request.onStart();
-    scheduleBoundaries(0);
-
-    return {
-      hasSyncedBoundaries: request.settings.customTtsTimingMode === "engine" && payload.boundaries.length > 0,
-      pause: () => {
-        if (stopped) return;
-        pausedAt = currentElapsed();
-        audio.pause();
-        clearTimers();
-      },
-      resume: () => {
-        if (stopped) return;
-        void audio.play();
-        scheduleBoundaries(pausedAt);
-      },
-      stop: () => {
-        stopped = true;
-        abort.abort();
-        clearTimers();
-        audio.pause();
-        audio.removeAttribute("src");
-        audio.load();
-        if (payload.revokeUrl) URL.revokeObjectURL(payload.audioUrl);
-      },
-      seekToCharIndex: (charIndex) => {
-        const boundary = payload.boundaries.find((entry) => entry.charIndex >= charIndex);
-        if (!boundary || !Number.isFinite(audio.duration)) return;
-        audio.currentTime = Math.min(audio.duration, Math.max(0, boundary.elapsedTime));
-        scheduleBoundaries(audio.currentTime);
-        request.onBoundary(boundary);
-      },
-    };
+    return playMedia(request, payload);
   }
 }
 
@@ -418,12 +320,10 @@ export async function probeVoiceBoundarySupport(voice: SpeechSynthesisVoice, sig
     signal?.addEventListener("abort", onAbort);
     const timeout = window.setTimeout(() => finish(hasEnoughBoundaries()), 5000);
     utterance.onboundary = (event) => {
-      if (settled || !ownership.owns() || typeof event.charIndex !== "number" || event.charIndex <= lastCharIndex) return;
+      if (settled || !ownership.owns() || !Number.isInteger(event.charIndex) || event.charIndex <= lastCharIndex) return;
+      if (event.name && event.name.toLowerCase() !== "word") return;
       lastCharIndex = event.charIndex;
-      const name = typeof event.name === "string" ? event.name.toLowerCase() : "";
-      if (!name || name === "word" || name === "sentence") {
-        wordLikeBoundaries += 1;
-      }
+      wordLikeBoundaries += 1;
     };
     utterance.onend = () => finish(hasEnoughBoundaries(), false);
     utterance.onerror = () => finish(false, false);
@@ -463,15 +363,12 @@ export function choosePreferredVoice(
   return candidates.find((voice) => voice.default) || candidates[0] || null;
 }
 
-function normalizeCustomResponse(value: unknown): { audioUrl: string; boundaries: CustomBoundary[]; revokeUrl: boolean } {
+function normalizeCustomResponse(value: unknown): { audioUrl: string; boundaries: unknown; revokeUrl: boolean } {
   const raw = value && typeof value === "object" ? value as CustomSpeechResponse : {};
   const audioUrl = typeof raw.audioUrl === "string" ? raw.audioUrl : null;
   const audioBase64 = typeof raw.audioBase64 === "string" ? raw.audioBase64 : null;
   if (!audioUrl && !audioBase64) throw new Error("Custom TTS response must include audioUrl or audioBase64.");
-  const boundaries = Array.isArray(raw.boundaries)
-    ? raw.boundaries.map(normalizeCustomBoundary).filter((entry): entry is CustomBoundary => Boolean(entry))
-    : [];
-  boundaries.sort((left, right) => left.elapsedTime - right.elapsedTime);
+  const boundaries = raw.boundaries;
 
   if (audioUrl) return { audioUrl: normalizeLocalTtsAudioUrl(audioUrl), boundaries, revokeUrl: false };
 
@@ -528,14 +425,4 @@ function estimateBase64Bytes(value: string): number {
   const normalized = value.replace(/\s+/g, "");
   const padding = normalized.endsWith("==") ? 2 : normalized.endsWith("=") ? 1 : 0;
   return Math.max(0, Math.floor((normalized.length * 3) / 4) - padding);
-}
-
-function normalizeCustomBoundary(value: unknown): CustomBoundary | null {
-  if (!value || typeof value !== "object") return null;
-  const raw = value as Record<string, unknown>;
-  const charIndex = typeof raw.charIndex === "number" ? raw.charIndex : null;
-  const elapsedTime = typeof raw.elapsedTime === "number" ? raw.elapsedTime : typeof raw.time === "number" ? raw.time : null;
-  if (charIndex === null || elapsedTime === null || charIndex < 0 || elapsedTime < 0) return null;
-  const charLength = typeof raw.charLength === "number" && raw.charLength > 0 ? raw.charLength : null;
-  return { charIndex, charLength, elapsedTime };
 }
