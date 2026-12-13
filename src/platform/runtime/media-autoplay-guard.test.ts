@@ -65,13 +65,25 @@ describe("media autoplay policy", () => {
     expect(policy.allows(video as never)).toBe(false);
   });
 
-  it("allows the viewer video opened from a pressed media item", () => {
+  it("requires a separate gesture in an unrelated viewer", () => {
     const policy = createAutoplayPolicy(() => 0);
     const { root, playButton } = timeline();
     const dialogVideo = node(node(root, '[role="dialog"]'), "video");
     expect(policy.allows(dialogVideo as never)).toBe(false);
     policy.noteGesture(playButton as never);
+    expect(policy.allows(dialogVideo as never)).toBe(false);
+    policy.noteGesture(dialogVideo as never);
     expect(policy.allows(dialogVideo as never)).toBe(true);
+  });
+
+  it("revokes playback when a virtualized cell changes source", () => {
+    const policy = createAutoplayPolicy(() => 0);
+    const { video, playButton } = timeline();
+    const media = Object.assign(video, { currentSrc: "first" });
+    policy.noteGesture(playButton as never);
+    expect(policy.allows(media as never)).toBe(true);
+    media.currentSrc = "next";
+    expect(policy.allows(media as never)).toBe(false);
   });
 
   it("leaves milXdy's own media alone", () => {

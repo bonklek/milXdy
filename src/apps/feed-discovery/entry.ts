@@ -1,3 +1,4 @@
+import { isDiscoveryRoute } from "./feed-eligibility";
 import type { MilxdyContentAppContext } from "../../platform/app-sdk/app-platform";
 import type { TwitterSurface } from "../../platform/scanner/twitter-scanner";
 import { normalizeHistory, type DiscoveryHistory } from "./cadence";
@@ -26,6 +27,7 @@ let pendingHistory: DiscoveryHistory | null = null;
 let cancelHistorySave: (() => void) | null = null;
 let cancelDiagnostic: (() => void) | null = null;
 let generation = 0;
+let activePath = "";
 
 export async function boot(appContext?: MilxdyContentAppContext): Promise<void> {
   if (!appContext?.storage || !appContext.scheduler) throw new Error("Discovery Inserts requires an SDK app context");
@@ -40,6 +42,7 @@ export async function boot(appContext?: MilxdyContentAppContext): Promise<void> 
   });
   if (current !== generation || appContext.signal.aborted) return;
   const settings = normalizeSettings(stored);
+  if (!settings.enabled) return;
   cache = createSourceCache([
     createWikiSource(),
     createArcadeSource(),
@@ -54,7 +57,8 @@ export async function boot(appContext?: MilxdyContentAppContext): Promise<void> 
     saveHistory: scheduleHistorySave,
     hideSource,
   });
-  cache.warm(enabledSourceIds(settings));
+  activePath = location.pathname;
+  if (isDiscoveryRoute(activePath)) cache.warm(enabledSourceIds(settings));
   appContext.addDisposable(appContext.storage.local.onChanged((changes) => {
     if (!changes[CADENCE_KEY] && !changes[SOURCES_KEY]) return;
     void appContext.storage.local.get({ [CADENCE_KEY]: DEFAULT_CADENCE, [SOURCES_KEY]: {} }).then((next) => {
@@ -65,8 +69,17 @@ export async function boot(appContext?: MilxdyContentAppContext): Promise<void> 
   }));
 }
 
+export function onRouteChange(): void {
+  if (!controller || activePath === location.pathname) return;
+  activePath = location.pathname;
+  cache?.abortAll();
+  controller.removeAll();
+  if (isDiscoveryRoute(activePath)) controller.warm();
+}
+
 export function onSurface(surface: TwitterSurface): void {
   if (!controller || surface.kind !== "tweet") return;
+  onRouteChange();
   controller.handleSurface(surface);
   scheduleDiagnostic();
 }

@@ -39,6 +39,7 @@ let sendRuntimeMessage: ProfileSocialSendMessage | null = null;
 const friendMemo = new Map<string, Memo<FriendStateView>>();
 const friendPending = new Map<string, Promise<FriendStateView>>();
 let generation = 0;
+let lastProfile: { anchor: Element; xHandle: string } | null = null;
 
 /** Binds declared SDK storage and host messaging for one RemiStats activation. */
 export function bootProfileSocial(context: ProfileSocialContext): void {
@@ -61,6 +62,9 @@ export function bootProfileSocial(context: ProfileSocialContext): void {
       settings.besties = changes[PROFILE_BESTIES_SETTING_KEY].newValue === true;
       if (!settings.besties) removeProfileBesties();
     }
+    if (lastProfile && (changes[PROFILE_FRIEND_STATE_SETTING_KEY] || changes[PROFILE_BESTIES_SETTING_KEY])) {
+      syncProfileSocial(lastProfile.anchor, lastProfile.xHandle);
+    }
   });
   context.addDisposable?.(() => {
     stop();
@@ -75,6 +79,7 @@ export function bootProfileSocial(context: ProfileSocialContext): void {
 export function syncProfileSocial(anchor: Element | null, xHandleInput: unknown): void {
   const xHandle = exactXHandle(xHandleInput);
   if (!settingsReady) return;
+  if (anchor && xHandle && viewingProfile(xHandle)) lastProfile = { anchor, xHandle };
   void settingsReady.then(() => {
     const sendMessage = sendRuntimeMessage;
     if (sendMessage && settings.besties && xHandle && viewingProfile(xHandle)) {
@@ -92,6 +97,7 @@ export function syncProfileSocial(anchor: Element | null, xHandleInput: unknown)
 
 /** Clears relationship UI and drops stale in-flight renders after SPA navigation. */
 export function clearProfileSocial(): void {
+  lastProfile = null;
   generation += 1;
   removeFriendChips("");
   removeProfileBesties();
@@ -123,7 +129,7 @@ export function renderFriendChip(chip: HTMLElement, view: FriendStateView): void
     link.href = `${REMILIA_PROFILE_ORIGIN}/~${encodeURIComponent(view.remiliaUsername)}`;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = "Add RemiNet friend";
+    link.textContent = "Open RemiNet profile ↗";
     link.title = `Opens ~${view.remiliaUsername} on RemiliaNET, where you can send a friend request. milXdy does not send friend requests. ${separate}`;
     chip.append(link);
     return;
@@ -139,6 +145,7 @@ export function renderFriendChip(chip: HTMLElement, view: FriendStateView): void
 
 function friendCopy(view: FriendStateView, separate: string): [string, string] {
   switch (view.state) {
+    case "self": return ["Your RemiNet profile", separate];
     case "friend": return ["RemiNet friend", `You and ~${view.remiliaUsername} are friends on RemiliaNET. ${separate}`];
     case "unauthenticated": return ["RemiNet: connect", "Connect Remilia from the milXdy popup to see RemiNet friend status."];
     case "unresolved": return ["Not on RemiNet", "This X account has no exact link to a RemiliaNET profile in the official directory."];
@@ -166,10 +173,6 @@ async function renderFriendState(anchor: Element, xHandle: string, sendMessage: 
   const requestGeneration = generation;
   const view = await loadFriendState(xHandle, sendMessage);
   if (requestGeneration !== generation || !chip.isConnected || !viewingProfile(xHandle) || !settings.friendState) return;
-  if (view.state === "self") {
-    chip.remove();
-    return;
-  }
   renderFriendChip(chip, view);
 }
 
@@ -202,8 +205,9 @@ function memoFresh<T>(memo: Map<string, Memo<T>>, key: string): boolean {
 }
 
 export function viewingProfile(xHandle: string): boolean {
-  const segment = location.pathname.split("/").filter(Boolean)[0] ?? "";
-  return exactXHandle(segment) === xHandle;
+  const [segment, tab, extra] = location.pathname.split("/").filter(Boolean);
+  return !extra && (!tab || ["with_replies", "media", "likes", "highlights", "articles"].includes(tab))
+    && exactXHandle(segment) === xHandle;
 }
 
 export function exactXHandle(value: unknown): string {

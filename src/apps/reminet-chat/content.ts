@@ -1,9 +1,11 @@
+import { isXPhotoRoute, hasXPhotoLink, hasXMediaViewerSignature } from "./host-media";
 import { normalizeThemeMode, normalizePokePlacement, formatTime, mediaId, formatBody, numberOrUndefined, numberOrNull, stringOrUndefined, stringOrNull, objectValue, asRecord, escapeHtml, compactText } from "./chat-value-format";
 import { ChatSoundController, createLazyAudioContext, type ChatSoundKind } from "./chat-sounds";
 import { createChatMutePanel } from "./chat-mute-panel";
 import { ChatUxSoundController, browserUxSoundEnvironment } from "./chat-ux-sounds";
 import { renderChatReconnectState } from "./chat-connection-view";
 import { readPokeCooldownMs, formatPokeCooldown } from "../remistats/poke-cooldown-time";
+import { mountDraftEmoji } from "./draft-emoji";
 import { chatRootMarkup, CHAT_MEDIA_UNAVAILABLE } from "./chat-root-markup";
 import { cssEscape, fileToDataUrl, isVideoAttachment, renderLoadOlderButton, replyIconSvg, xLogoSvg } from "./chat-markup";
 import { CHAT_JUMP_CONTROLS, installChatJumpControl, syncChatJumpControl } from "./jump-control";
@@ -898,6 +900,7 @@ function findNativeDmSelectionTarget(target: Element): HTMLElement | null {
 }
 
 function clearMessagesSelection(): void {
+  chatUxSounds.stopAmbient();
   state.messagesSelected = false;
   state.minimized = true;
   state.explicitlyOpened = false;
@@ -965,25 +968,6 @@ function isLikelyHostImageViewerDialog(dialog: HTMLElement): boolean {
   return isXPhotoRoute() || hasXPhotoLink(dialog) || hasXMediaViewerSignature(dialog);
 }
 
-function isXPhotoRoute(): boolean {
-  return /\/photo\/\d+(?:$|[/?#])/.test(location.pathname);
-}
-
-function hasXPhotoLink(dialog: HTMLElement): boolean {
-  return Boolean(dialog.querySelector<HTMLAnchorElement>('a[href*="/photo/"]'));
-}
-
-function hasXMediaViewerSignature(dialog: HTMLElement): boolean {
-  const swipeContainer = dialog.querySelector<HTMLElement>('[data-testid="swipe-to-dismiss"]');
-  if (!swipeContainer) return false;
-  return Boolean(swipeContainer.querySelector<HTMLElement>(
-    [
-      'img[src*="pbs.twimg.com/media"]',
-      'img[src*="twimg.com/media"]',
-      "video",
-    ].join(", "),
-  ));
-}
 
 function isVisibleElement(element: HTMLElement): boolean {
   const rect = element.getBoundingClientRect();
@@ -996,6 +980,7 @@ function createRoot(): HTMLElement {
   root.className = "milxdy-overlay-app-shell";
   prepareOverlayAppRoot(root);
   root.innerHTML = chatRootMarkup(CHAT_JUMP_CONTROLS);
+  mountDraftEmoji(root.querySelector<HTMLInputElement>('[data-role="input"]'));
   root.querySelector<HTMLButtonElement>('[data-role="refresh"]')?.addEventListener("click", () => {
     void refreshAuthAndHistory(true);
   });

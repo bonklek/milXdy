@@ -27,6 +27,7 @@ export const DEFAULT_BEETLE_TREATMENT: MatchTreatment = "maxxed";
 export const DEFAULT_OTHER_TREATMENT: OtherTreatment = "neutral";
 
 export interface CollectionTreatmentSettings {
+  facelordMode?: string;
   includeRemiStatsBeetles: boolean;
   hideNonMiladyOrBeetlePosts: boolean;
   maxxerMiladyTreatment: MatchTreatment;
@@ -54,6 +55,7 @@ export function collectionForSource(source: string | null | undefined): MaxxerCo
 export function shouldLookUpBeetles(settings: CollectionTreatmentSettings): boolean {
   return settings.includeRemiStatsBeetles
     || settings.hideNonMiladyOrBeetlePosts
+    || settings.facelordMode === "minimize"
     || settings.maxxerOtherTreatment === "minimized";
 }
 
@@ -103,6 +105,7 @@ export function settingsChangeNeedsReprocess(
   return previous.includeRemiStatsBeetles !== next.includeRemiStatsBeetles
     || previous.hideNonMiladyOrBeetlePosts !== next.hideNonMiladyOrBeetlePosts
     || previous.maxxerOtherTreatment !== next.maxxerOtherTreatment
+    || (previous.facelordMode === "minimize") !== (next.facelordMode === "minimize")
     || previous.unfollowSuggestions !== next.unfollowSuggestions
     || previous.whitelistHandles.join("\n") !== next.whitelistHandles.join("\n");
 }
@@ -112,4 +115,11 @@ export function cardThemeForTreatment(theme: CardTheme, treatment: MatchTreatmen
   if (treatment === "neutral") return "off";
   if (treatment === "lower-tier") return theme === "off" ? "off" : "silver-only";
   return theme;
+}
+
+/** A directory miss is definitive. Transport failures and incomplete profiles stay visible. */
+export function beetlePresence(profile?: { beetleCount?: unknown; sources?: string[] }): boolean | null {
+  const count = profile?.beetleCount;
+  if (typeof count === "number" && Number.isSafeInteger(count) && count >= 0) return count > 0;
+  return profile?.sources?.includes("remilia-api-v1:directory:notFound") ? false : null;
 }

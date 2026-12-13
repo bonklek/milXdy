@@ -38,14 +38,21 @@ export class DiscoveryController {
   }
 
   handleSurface(surface: FeedSurface): void {
-    if (surface.kind !== "tweet" || !isDiscoveryRoute(this.deps.pathname())) return;
+    if (!this.#settings.enabled || !isDiscoveryRoute(this.deps.pathname())) {
+      if (this.#placements.size) this.removeAll();
+      return;
+    }
+    if (surface.kind !== "tweet") return;
     const anchorId = postIdFromStatusUrl(surface.statusUrl);
     const cell = anchorId ? timelineCell(surface.element) : null;
     if (!anchorId || !cell) return;
+    this.#clearForeignInsert(cell, anchorId);
+    if (isPromotedPost(surface.element)) {
+      this.#removePlacement(anchorId);
+      return this.#decide("promotedSkipped");
+    }
     const placement = this.#placements.get(anchorId);
     if (placement) return this.#reattach(cell, anchorId, placement);
-    this.#clearForeignInsert(cell, anchorId);
-    if (isPromotedPost(surface.element)) return this.#decide("promotedSkipped");
     if (!this.#tracker.countPost(anchorId)) return;
     const now = this.deps.now();
     const { sinceLast, nextGap } = this.#tracker.state();
@@ -64,8 +71,13 @@ export class DiscoveryController {
   updateSettings(next: DiscoverySettings): void {
     this.#settings = next;
     this.#tracker.setMean(next.cadence);
-    this.#removeWhere((item) => !next.sources[item.sourceId]);
-    this.deps.cache.warm(this.#enabledSources());
+    this.deps.cache.abortAll();
+    this.#removeWhere((item) => !next.enabled || !next.sources[item.sourceId]);
+    this.warm();
+  }
+
+  warm(): void {
+    if (this.#settings.enabled && isDiscoveryRoute(this.deps.pathname())) this.deps.cache.warm(this.#enabledSources());
   }
 
   removeAll(): void {
@@ -150,7 +162,7 @@ export class DiscoveryController {
     while (this.#placements.size > MAX_PLACEMENTS) {
       const oldest = this.#placements.keys().next().value;
       if (oldest === undefined) break;
-      this.#placements.delete(oldest);
+      this.#removePlacement(oldest);
     }
     this.#tracker.recordInsert(now);
     this.#history = recordShown(this.#history, item.id, now);

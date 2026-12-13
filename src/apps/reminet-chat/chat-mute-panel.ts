@@ -60,7 +60,7 @@ export function chatMutePanelMarkup(view: PanelView): string {
 }
 
 /**
- * One popout control (the "Mute" header item) plus its panel. All state is the
+ * One popout control (the "Mute" rail item) plus its panel. All state is the
  * shared local preference record, so the RemiliaNET site bridge stays in sync.
  */
 export class ChatMutePanel<Message> {
@@ -119,9 +119,22 @@ export class ChatMutePanel<Message> {
     panel.hidden = !this.open;
     if (!this.open) return;
     const active = document.activeElement instanceof HTMLElement && panel.contains(document.activeElement) ? document.activeElement : null;
-    const focusKey = active?.dataset.chatMuteAction || active?.getAttribute("name") || "";
-    panel.innerHTML = chatMutePanelMarkup({ preferences: this.current, hiddenCount: this.hiddenCount, confirmingRemoval: this.confirmingRemoval, notice: this.notice });
-    if (focusKey) panel.querySelector<HTMLElement>(`[data-chat-mute-action="${focusKey}"], [name="${focusKey}"]`)?.focus({ preventScroll: true });
+    const markup = chatMutePanelMarkup({ preferences: this.current, hiddenCount: this.hiddenCount, confirmingRemoval: this.confirmingRemoval, notice: this.notice });
+    if (this.previousMarkup === markup && panel.firstElementChild) return;
+    this.previousMarkup = markup;
+    const inputs = [...panel.querySelectorAll<HTMLInputElement>("form input")];
+    const action = active?.dataset.chatMuteAction;
+    panel.innerHTML = markup;
+    panel.querySelectorAll<HTMLInputElement>("form input").forEach((input, index) => {
+      const prior = inputs[index];
+      if (!prior || input.name !== prior.name) return;
+      input.value = prior.value;
+      input.checked = prior.checked;
+      if (prior !== active) return;
+      input.focus({ preventScroll: true });
+      if (prior.selectionStart !== null) input.setSelectionRange(prior.selectionStart, prior.selectionEnd);
+    });
+    if (action) panel.querySelector<HTMLElement>('[data-chat-mute-action="' + CSS.escape(action) + '"]')?.focus({ preventScroll: true });
   }
 
   handleAction(target: Pick<HTMLElement, "dataset">): void {
@@ -165,15 +178,19 @@ export class ChatMutePanel<Message> {
     }, true);
   }
 
+  private previousMarkup = "";
+
   private handleSubmit(form: HTMLFormElement): void {
     const value = (form.elements.namedItem("value") as HTMLInputElement | null)?.value || "";
     if (form.dataset.chatMuteForm === "user") {
+      form.reset();
       const handle = normalizeMuteHandle(value);
       if (handle) void this.commit(withMutedHandle(this.current, handle, true), `Muted ~${handle}.`);
       else this.setNotice("Enter a RemiliaNET handle such as ~name.");
       return;
     }
     const whole = (form.elements.namedItem("whole") as HTMLInputElement | null)?.checked === true;
+    form.reset();
     const next = withKeyword(this.current, value, !whole);
     if (next !== this.current) void this.commit(next, "Keyword blocked.");
   }

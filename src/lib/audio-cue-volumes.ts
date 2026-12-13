@@ -8,7 +8,7 @@ export function normalizeCueVolume(value: unknown, fallback = 1): number {
   return Number.isFinite(numeric) ? Math.max(0, Math.min(2, numeric)) : fallback;
 }
 /** The opt-in Usage Monitor "calm" preset silences cue sounds without touching saved gains. */
-function calmPresetActive(): boolean {
+export function calmPresetActive(): boolean {
   return globalThis.document?.documentElement?.getAttribute?.("data-milxdy-usage-preset") === "calm";
 }
 /** Independent saved gains: disabling a cue never resets its preference. */

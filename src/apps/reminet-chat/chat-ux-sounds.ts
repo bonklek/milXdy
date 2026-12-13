@@ -1,3 +1,4 @@
+import { calmPresetActive } from "../../lib/audio-cue-volumes";
 /**
  * Optional pentatonic generative UX sounds (#240), inspired by RemiNet v0.1's
  * UX-categorized cues on a pentatonic scale with slower ambient tones from the
@@ -153,7 +154,7 @@ export class ChatUxSoundController {
   /** Plays one category cue. Returns false when it stayed silent for any reason. */
   play(category: UxSoundCategory): boolean {
     const prefs = this.preferences;
-    if (!prefs.enabled || prefs.volume <= 0 || this.env.hidden() || !this.env.userActivated()) return false;
+    if (calmPresetActive() || !prefs.enabled || prefs.volume <= 0 || this.env.hidden() || !this.env.userActivated()) return false;
     const now = this.env.now();
     if (now - this.lastCueAt < UX_CUE_MIN_GAP_MS) return false;
     if (now - (this.lastCategoryAt.get(category) ?? Number.NEGATIVE_INFINITY) < UX_CATEGORY_MIN_GAP_MS) return false;
@@ -188,7 +189,7 @@ export class ChatUxSoundController {
 
   private ambientAllowed(): boolean {
     const prefs = this.preferences;
-    return prefs.enabled && prefs.ambient && prefs.ambientVolume > 0 && !this.env.reducedMotion();
+    return !calmPresetActive() && prefs.enabled && prefs.ambient && prefs.ambientVolume > 0 && !this.env.reducedMotion();
   }
 
   private queueAmbient(delayMs: number): void {

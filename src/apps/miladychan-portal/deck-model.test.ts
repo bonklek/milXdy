@@ -42,6 +42,7 @@ describe("Miladychan deck columns", () => {
     expect(prefs.columns.map(deckColumnKey)).toEqual(["board:milady", "thread:remilio/9", "board:a", "board:ai"]);
     expect((prefs.columns[1] as Extract<DeckColumn, { kind: "thread" }>).title).toHaveLength(200);
     expect(normalizeDeckPrefs({ liveSeconds: 60 }).liveSeconds).toBe(60);
+    expect(normalizeDeckPrefs({ compact: true }).compact).toBe(true);
     expect(normalizeDeckPrefs(null)).toEqual({ columns: [], liveSeconds: 0 });
   });
 

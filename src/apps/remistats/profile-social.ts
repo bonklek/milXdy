@@ -10,8 +10,8 @@ import { absoluteRemiliaMediaUrl } from "../../platform/media/remilia-media-allo
  * `x_handle` lookup. Friend state uses the documented `viewerContext.areFriends`
  * and `isOwnProfile` fields of `GET /users/{username}` with the delegated user
  * token held by the background API client. No token, auth state, or raw
- * service response crosses into content code. API v1 documents no
- * add-friend operation, so content offers a visible RemiliaNET profile handoff
+ * service response crosses into content code. Without a verified delegated write
+ * flow, content offers a visible RemiliaNET profile handoff
  * instead of performing the relationship change.
  *
  * Besties (top friends) come from the `friendsDisplayed` and `connections`
@@ -156,7 +156,7 @@ export class RemiStatsProfileSocialService {
     for (const item of directory.data.results) {
       const queried = item.query.type === "x_handle" ? exactXHandle(item.query.value) : "";
       const username = normalizeRemiliaUsername(item.identity?.handle);
-      if (!queried || !username) continue;
+      if (!queried || !username || unavailableMapping(item.identity)) continue;
       const usernames = confirmed.get(queried) ?? new Set<string>();
       usernames.add(username);
       confirmed.set(queried, usernames);
@@ -184,9 +184,9 @@ export class RemiStatsProfileSocialService {
       if (friend.error.status !== 404) failures.push(friend.error);
       return null;
     }
-    if (normalizeRemiliaUsername(friend.data.user.username) !== username) return null;
+    if (unavailableMapping(friend.data.user) || normalizeRemiliaUsername(friend.data.user.username) !== username) return null;
     const connections = Array.isArray(friend.data.user.connections) ? friend.data.user.connections : null;
-    const xHandles = new Set(identifiersFromConnections(connections)
+    const xHandles = new Set(identifiersFromConnections(connections?.filter(value => !unavailableMapping(value)) ?? null)
       .filter((identifier) => identifier.type === "x_handle")
       .map((identifier) => exactXHandle(identifier.value)));
     const [linked] = [...xHandles];
@@ -232,12 +232,19 @@ export function socialFailureState(error: RemiliaApiError): "unauthenticated" | 
 }
 
 /** Reads at most five unique RemiNet usernames from the profile's displayed top friends. */
+function unavailableMapping(value: unknown): boolean {
+  const row = value as Record<string, unknown> | null;
+  return row?.blocked === true || row?.isBlocked === true || row?.suspended === true || row?.isSuspended === true
+    || row?.status === "blocked" || row?.status === "suspended";
+}
+
 export function topFriendUsernames(value: unknown, owner: string): string[] {
   if (!Array.isArray(value)) return [];
   const usernames: string[] = [];
   for (const entry of value) {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
     const record = entry as Record<string, unknown>;
+    if (unavailableMapping(record)) continue;
     const username = normalizeRemiliaUsername(record.userHandle ?? record.username ?? record.handle);
     if (!username || username === owner || usernames.includes(username)) continue;
     usernames.push(username);

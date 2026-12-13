@@ -33,3 +33,6 @@ Miladychan Portal browses public Miladychan boards, threads, posts, and media fr
 ## Notes
 
 The portal's direct text-only submit uses no Miladychan session, RemiNet login, cookies, tokens, X/Twitter, wallet, or extension identity. It never uploads media. Failed submissions and the user-selected watched-thread list are retained locally; watching never creates background requests, notifications, or cross-device syncing. Native Miladychan remains available for CAPTCHA, session-bound, media, unsupported-board, and full-board behavior.
+
+Choose **Compact** in the deck toolbar to reduce spacing. Choose it again to
+restore regular density. This preference stays in local deck storage.

@@ -95,12 +95,24 @@ export class JunkQuickActions {
   private pending: { craft: Element; plan: Extract<QuickCraftPlan, { status: "ready" }> } | null = null;
   private watch: Watch | null = null;
   private readonly onClick = (event: MouseEvent) => this.handleClick(event);
+  private readonly observers = new Map<Element, MutationObserver>();
+  private readonly timers = new Map<Element, number>();
   private readonly lastRefresh = new WeakMap<Element, number>();
 
   constructor(private readonly deps: JunkQuickActionDeps) {}
 
   sync(): void {
     const enabled = this.deps.enabled();
+    if (this.pending && !this.pending.craft.isConnected) this.pending = null;
+    if (this.watch && !this.watch.craft.isConnected) this.stopWatch();
+    for (const [craft, observer] of this.observers) {
+      if (!enabled || !craft.isConnected) {
+        observer.disconnect();
+        this.observers.delete(craft);
+        window.clearTimeout(this.timers.get(craft));
+        this.timers.delete(craft);
+      }
+    }
     document.querySelectorAll(".crafting-module").forEach((craft) => {
       const toolbar = craft.querySelector<HTMLElement>(`:scope > [${TOOLBAR_ATTRIBUTE}]`);
       if (!enabled) {
@@ -113,18 +125,35 @@ export class JunkQuickActions {
         created.addEventListener("click", this.onClick);
         craft.prepend(created);
       }
-      // The host observer calls sync on every DOM change; bound inventory reads.
-      const now = Date.now();
-      if (now - (this.lastRefresh.get(craft) ?? 0) < REFRESH_MIN_GAP_MS) return;
-      this.lastRefresh.set(craft, now);
-      this.refreshButtons(craft);
+      if (!this.observers.has(craft)) {
+        const observer = new MutationObserver(() => this.scheduleRefresh(craft));
+        observer.observe(craft, { subtree: true, characterData: true, childList: true, attributeFilter: ["class", "aria-disabled", "aria-label"] });
+        this.observers.set(craft, observer);
+      }
+      this.scheduleRefresh(craft);
     });
     if (!enabled) this.reset();
-    if (this.watch && !this.watch.craft.isConnected) this.stopWatch();
+  }
+
+  private scheduleRefresh(craft: Element): void {
+    if (this.timers.has(craft)) return;
+    const delay = REFRESH_MIN_GAP_MS - (Date.now() - (this.lastRefresh.get(craft) ?? 0));
+    const refresh = () => {
+      this.timers.delete(craft);
+      if (!craft.isConnected || !this.deps.enabled()) return;
+      this.lastRefresh.set(craft, Date.now());
+      this.refreshButtons(craft);
+    };
+    if (delay <= 0) refresh();
+    else this.timers.set(craft, this.deps.setTimer(refresh, delay));
   }
 
   dispose(): void {
     this.reset();
+    this.observers.forEach(observer => observer.disconnect());
+    this.observers.clear();
+    this.timers.forEach(timer => window.clearTimeout(timer));
+    this.timers.clear();
     document.querySelectorAll(`[${TOOLBAR_ATTRIBUTE}]`).forEach((toolbar) => toolbar.remove());
   }
 
@@ -198,6 +227,10 @@ export class JunkQuickActions {
     if (!pending || pending.craft !== craft) return;
     const inventory = readInventory(craft, this.deps);
     const store = this.deps.storeFor(...Array.from(craft.querySelectorAll(ITEM_SELECTOR)).slice(0, 1), craft);
+    const updated = pending.plan.action === "crunch" ? planQuickCrunch(inventory) : planJunkTessyAssembly(inventory);
+    if (inventory.some(item => !item.type) || JSON.stringify(updated) !== JSON.stringify(pending.plan)) {
+      return this.cancelReview(craft, "Inventory changed. Review the selection again. Nothing was placed.", "error");
+    }
     if (!store) return this.cancelReview(craft, "RemiliaNET's crafting state is unavailable. Nothing was placed.", "error");
     if (store.mode !== "assemble") return this.cancelReview(craft, "Switch RemiliaNET Craft to Assemble, then try again. Nothing was placed.", "error");
     const slotIds = Array.from(craft.querySelectorAll(SLOT_SELECTOR)).slice(0, 3).map((_, index) => `input${index + 1}`);
@@ -265,6 +298,7 @@ export class JunkQuickActions {
   }
 
   private stopWatch(): void {
+    if (this.watch) window.clearTimeout(this.watch.timer);
     this.watch?.observer.disconnect();
     this.watch = null;
   }

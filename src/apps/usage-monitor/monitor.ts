@@ -82,10 +82,13 @@ export class UsageMonitor {
     return this.isRunning;
   }
 
+  private generation = 0;
+
   async start(): Promise<void> {
     if (this.isRunning) return;
+    const generation = ++this.generation;
     const [stats, state] = await Promise.all([this.deps.loadStats(), this.deps.loadState()]);
-    if (this.isRunning) return;
+    if (this.isRunning || generation !== this.generation) return;
     const now = this.deps.now();
     this.base = pruneStats(stats, now);
     this.state = state;
@@ -100,6 +103,7 @@ export class UsageMonitor {
   }
 
   async stop(): Promise<void> {
+    this.generation++;
     if (!this.isRunning) return;
     this.isRunning = false;
     for (const cancel of this.timers.values()) cancel();

@@ -198,3 +198,17 @@ describe("pentatonic UX sound integration", () => {
     expect(close).toContain("chatUxSounds.stopAmbient()");
   });
 });
+
+it("keeps Calm silent without overwriting the user's sound preferences", () => {
+  vi.stubGlobal("document", { documentElement: { getAttribute: () => "calm" } });
+  try {
+    const { controller, audio } = enabledController({ ambient: true });
+    expect(controller.play("open")).toBe(false);
+    controller.startAmbient();
+    expect(controller.ambientActive).toBe(false);
+    expect(controller.preferences.enabled).toBe(true);
+    expect(audio.notes).toHaveLength(0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -9,6 +9,7 @@ export type DeckColumn =
 /** Local-only deck preferences. `liveSeconds === 0` means live refresh is off. */
 export type DeckPrefs = {
   columns: DeckColumn[];
+  compact?: boolean;
   liveSeconds: DeckLiveSeconds;
 };
 
@@ -30,14 +31,14 @@ export function deckColumnLabel(column: DeckColumn): string {
 }
 
 export function normalizeDeckPrefs(value: unknown): DeckPrefs {
-  const raw = value && typeof value === "object" ? value as { columns?: unknown; liveSeconds?: unknown } : {};
+  const raw = value && typeof value === "object" ? value as { columns?: unknown; compact?: unknown; liveSeconds?: unknown } : {};
   const liveSeconds = DECK_LIVE_OPTIONS.includes(raw.liveSeconds as DeckLiveSeconds) ? raw.liveSeconds as DeckLiveSeconds : 0;
   let columns: DeckColumn[] = [];
   for (const candidate of Array.isArray(raw.columns) ? raw.columns : []) {
     const column = normalizeDeckColumn(candidate);
     if (column) columns = addDeckColumn(columns, column).columns;
   }
-  return { columns, liveSeconds };
+  return { columns, liveSeconds, ...(raw.compact === true ? { compact: true } : {}) };
 }
 
 function normalizeDeckColumn(value: unknown): DeckColumn | null {

@@ -40,6 +40,12 @@ const check = (value: unknown, label: string) => { if (!value) throw new Error(l
   const generated = (id: string) => document.querySelector<HTMLInputElement>(`[data-bundled-setting="${id}"]`);
   check(Boolean(generated("composerTools.enabled")), "Composer enablement is rendered from its manifest-owned bundled setting");
   check(Boolean(generated("remistats.sounds.enabled")) && Boolean(generated("remistats.sounds.volume")), "RemiStats sound enablement and gain render in generated sound controls");
+  for (const id of ["remistats.profileFriendState", "remistats.profileBesties", "remistats.followDiscovery",
+    "miladymaxxer.maxxerOtherTreatment", "miladymaxxer.facelordMode", "reminetChat.mute.enabled",
+    "reminetChat.uxSounds.enabled", "reminetChat.uxSounds.volume", "reminetChat.uxSounds.ambient",
+    "usageMonitor.enabled", "feedDiscovery.cadence"]) {
+    check(Boolean(generated(id)), id + " is available in settings");
+  }
   const composer = generated("composerTools.enabled")!; composer.checked = false; composer.dispatchEvent(new Event("change", { bubbles: true }));
   await new Promise(resolve => setTimeout(resolve, 20));
   const metadata = FIRST_PARTY_APPS.find(app => app.id === "composerTools")!.settings!.find(setting => setting.id === "composerTools.enabled")!;

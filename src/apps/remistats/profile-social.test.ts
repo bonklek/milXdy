@@ -209,3 +209,8 @@ describe("topFriendUsernames", () => {
     expect(topFriendUsernames(undefined, "owner")).toEqual([]);
   });
 });
+
+it("excludes explicitly blocked and suspended besties before resolving handles", () => {
+  expect(topFriendUsernames([{ username: "one", blocked: true }, { username: "two", status: "suspended" },
+    { username: "three" }], "owner")).toEqual(["three"]);
+});

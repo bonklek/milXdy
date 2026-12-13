@@ -161,3 +161,11 @@ describe("usage monitor controller", () => {
     expect(h.presets.at(-1)).toBeNull();
   });
 });
+
+it("cancels startup when disabled during storage reads", async () => {
+  const { monitor } = harness();
+  const start = monitor.start();
+  await monitor.stop();
+  await start;
+  expect(vi.getTimerCount()).toBe(0);
+});

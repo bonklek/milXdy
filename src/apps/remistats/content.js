@@ -1002,7 +1002,7 @@ function ensureProfileActionPokeSlot(userNameSection, username = '') {
   if (clean) slot.dataset.reminetXHandle = clean;
   fillProfilePokeSlot(slot, '');
   attachProfileActionPokeSlot(userNameSection, slot);
-  syncProfileSocial(slot, clean);
+  syncProfileSocial(slot.isConnected ? slot : userNameSection, clean);
   return slot;
 }
 

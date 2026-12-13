@@ -5,19 +5,18 @@ type Payload = { audioUrl: string; revokeUrl: boolean; boundaries: unknown };
 
 async function startAudio(audio: HTMLAudioElement, signal?: AbortSignal) {
   signal?.throwIfAborted();
-  let deadline: number | undefined;
-  let cancel: (() => void) | undefined;
+  const deadline = AbortSignal.timeout(15_000);
+  const listeners = new AbortController();
   const pending = new Promise<never>((_, reject) => {
-    cancel = () => reject(new DOMException("Speech canceled", "AbortError"));
-    signal?.addEventListener("abort", cancel, { once: true });
-    deadline = window.setTimeout(() => reject(new Error("Custom TTS audio playback timed out")), 15_000);
+    const options = { once: true, signal: listeners.signal };
+    signal?.addEventListener("abort", () => reject(new DOMException("Speech canceled", "AbortError")), options);
+    deadline.addEventListener("abort", () => reject(new Error("Custom TTS audio playback timed out")), options);
   });
   try {
     await Promise.race([audio.play(), pending]);
     signal?.throwIfAborted();
   } finally {
-    if (deadline !== undefined) window.clearTimeout(deadline);
-    if (cancel) signal?.removeEventListener("abort", cancel);
+    listeners.abort();
   }
 }
 

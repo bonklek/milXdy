@@ -186,3 +186,39 @@ describe("discovery insert controller", () => {
     expect(controller.diagnostics()).toMatchObject({ placements: 0, cadence: 100, sources: ["arcade"] });
   });
 });
+
+it("delivers the default cadence through the real bundled adapters without repeating cards", async () => {
+  const { createSourceCache } = await import("./source-cache");
+  const { createWikiSource, createArcadeSource } = await import("./sources");
+  let now = Date.now();
+  const cache = createSourceCache([createWikiSource(), createArcadeSource()], { now: () => now });
+  const controller = createDiscoveryController({
+    settings: { enabled: true, cadence: 50, sources: { wiki: true, arcade: true, reminet: false } },
+    history: { cadence: { sinceLast: 0, nextGap: 50, lastInsertAt: 0 }, shown: [], dismissed: [] },
+    cache, now: () => now, random: () => 0.5, pathname: () => "/home", saveHistory() {}, hideSource() {},
+  });
+  controller.warm();
+  await vi.waitFor(() => expect(cache.pick(["wiki"], () => true)).toBeTruthy());
+  const ids = new Set<string>();
+  for (let n = 1; n <= 1000; n++) {
+    const { cell, surface } = post(n);
+    now += 1100;
+    controller.handleSurface(surface);
+    controller.handleSurface(surface);
+    expect(cell.children.length).toBe(n % 50 === 0 ? 1 : 0);
+    if (cell.children.length) ids.add(cell.children[0].item.id);
+  }
+  expect(ids.size).toBe(20);
+});
+
+it("clears a previous card before reattaching a different anchor in a recycled cell", () => {
+  const { controller, advance } = setup({ nextGap: 1 });
+  const first = post(1);
+  controller.handleSurface(first.surface);
+  advance(60_000);
+  for (let index = 2; index <= 51; index++) controller.handleSurface(post(index).surface);
+  controller.handleSurface(post(51, { cell: first.cell }).surface);
+  expect(first.cell.children.map(child => child.dataset.anchor)).toEqual(["51"]);
+  controller.handleSurface(post(51, { cell: first.cell, promoted: true }).surface);
+  expect(first.cell.children).toHaveLength(0);
+});

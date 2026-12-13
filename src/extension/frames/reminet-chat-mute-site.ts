@@ -29,13 +29,15 @@ type RowLike = {
 };
 
 export function siteRowHandle(row: RowLike): string {
-  const links = Array.from(row.querySelectorAll('a[href*="~"]'));
+  const explicit = normalizeMuteHandle(row.getAttribute("data-author") || row.getAttribute("data-handle"));
+  if (explicit) return explicit;
+  const links = Array.from(row.querySelectorAll('.message-row__content > a[href*="~"]:has(.author-chip__chip, .author-chip__avatar)'));
   for (const link of links) {
     const match = (link.getAttribute("href") || "").match(/(?:^|\/)~([A-Za-z0-9_.-]+)/);
     const handle = normalizeMuteHandle(match?.[1]);
     if (handle) return handle;
   }
-  return normalizeMuteHandle(row.getAttribute("data-author") || row.getAttribute("data-handle"));
+  return "";
 }
 
 export function siteRowBody(row: RowLike): string {
@@ -109,7 +111,7 @@ class ReminetSiteChatMute {
     this.preferences = next;
     if (next.enabled && !this.observer) {
       this.observer = new MutationObserver(() => this.schedule());
-      this.observer.observe(document.documentElement, { childList: true, subtree: true });
+      this.observer.observe(document.documentElement, { childList: true, characterData: true, subtree: true, attributeFilter: ["class", "data-author", "data-handle", "href"] });
     } else if (!next.enabled && this.observer) {
       this.observer.disconnect();
       this.observer = null;
@@ -130,14 +132,18 @@ class ReminetSiteChatMute {
         return;
       }
       ensureSiteStyle();
+      const list = document.querySelector(".global-chat-panel .message-list");
+      document.querySelectorAll("[data-milxdy-chat-muted]").forEach(row => {
+        if (!list?.contains(row) || !row.matches(ROW_SELECTOR)) row.removeAttribute(SITE_MUTE_ATTRIBUTE);
+      });
       let hidden = 0;
-      document.querySelectorAll<HTMLElement>(ROW_SELECTOR).forEach((row) => {
+      list?.querySelectorAll<HTMLElement>(ROW_SELECTOR).forEach((row) => {
         const hide = siteRowShouldHide(this.preferences, row);
         if (hide) hidden += 1;
         if (hide) row.setAttribute(SITE_MUTE_ATTRIBUTE, "true");
         else row.removeAttribute(SITE_MUTE_ATTRIBUTE);
       });
-      this.syncStatus(document.querySelector(".message-list"), hidden);
+      this.syncStatus(list, hidden);
     } catch {
       // A changed RemiliaNET layout must never break global chat; show everything.
       clearSiteRows();

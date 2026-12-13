@@ -43,7 +43,7 @@ Accounts are selected in two ways:
 
 Exemptions always win: the never-fix list, Always-show usernames, Maxxer collection members (Milady avatars, Milady list, beetle users) and your own account, unless **Facelord Fixer on my posts** is on.
 
-To recover from a false positive, use the ↺ button next to a substituted name or **Not a facelord** on a minimized post. Both add the account to **Facelord never-fix usernames**, which you can edit in settings. To undo every change at once, set Facelord Fixer to Off or turn Maxxer off. Changes affect only how timeline posts look in this browser: the original markup stays in place, and no X data or account is changed. Hover cards, profile pages, notifications and DMs are not changed. Facelord Fixer reuses the classifier result Maxxer already computes, so it adds no inference or network requests.
+To recover from a false positive, use the ↺ button next to a substituted name or **Not a facelord** on a minimized post. Both add the account to **Facelord never-fix usernames**, which you can edit in settings. To undo every change at once, set Facelord Fixer to Off or turn Maxxer off. Changes affect only how timeline posts look in this browser: the original markup stays in place, and no X data or account is changed. Hover cards, profile pages, notifications and DMs are not changed. Facelord Fixer reuses the classifier result Maxxer already computes, so it adds no image inference. Minimize mode checks RemiStats to protect beetle owners. An incomplete lookup leaves the post visible.
 
 ## Unfollow suggestions (experimental)
 

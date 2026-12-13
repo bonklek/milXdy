@@ -6,6 +6,7 @@ import {
   isOtherTreatment,
   resolvePostTreatment,
   settingsChangeNeedsReprocess,
+  beetlePresence,
   shouldLookUpBeetles,
   type CollectionTreatmentSettings,
 } from "./collection-treatment";
@@ -48,7 +49,9 @@ describe("Maxxer collection treatments", () => {
 
   it("only looks up beetles when they are a collection or need protection", () => {
     const off = { ...base, includeRemiStatsBeetles: false };
+    expect(settingsChangeNeedsReprocess(DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, facelordMode: "minimize" })).toBe(true);
     expect(shouldLookUpBeetles(off)).toBe(false);
+    expect(shouldLookUpBeetles({ ...off, facelordMode: "minimize" })).toBe(true);
     expect(shouldLookUpBeetles(base)).toBe(true);
     expect(shouldLookUpBeetles({ ...off, maxxerOtherTreatment: "minimized" })).toBe(true);
     expect(shouldLookUpBeetles({ ...off, maxxerOtherTreatment: "lower-tier" })).toBe(false);
@@ -78,4 +81,11 @@ describe("Maxxer collection treatments", () => {
     expect(isOtherTreatment("maxxed")).toBe(false);
     expect(isOtherTreatment(undefined)).toBe(false);
   });
+});
+
+it("distinguishes missing links from failed or partial beetle lookups", () => {
+  expect(beetlePresence({ beetleCount: null, sources: ["remilia-api-v1:directory:notFound"] })).toBe(false);
+  expect(beetlePresence({ beetleCount: null })).toBeNull();
+  expect(beetlePresence({ beetleCount: 0 })).toBe(false);
+  expect(beetlePresence({ beetleCount: 1 })).toBe(true);
 });

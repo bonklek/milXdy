@@ -101,6 +101,7 @@ export class PortalDeck {
   render(body: HTMLElement): void {
     renderDeck(body, {
       columns: this.prefs.columns,
+      compact: this.prefs.compact === true,
       liveSeconds: this.prefs.liveSeconds,
       state: (column) => this.columnState.get(deckColumnKey(column)),
       status: this.statusText(),
@@ -118,6 +119,7 @@ export class PortalDeck {
 
   private handlers(): DeckViewHandlers {
     return {
+      setCompact: (compact) => this.updatePrefs({ compact }),
       setLive: (seconds: DeckLiveSeconds) => this.updatePrefs({ liveSeconds: DECK_LIVE_OPTIONS.includes(seconds) ? seconds : 0 }),
       refresh: () => void this.refreshAll(),
       add: (column) => { this.add(column); },
@@ -156,10 +158,12 @@ export class PortalDeck {
   /** One bounded pass: at most one request per column, issued sequentially. */
   private async refreshColumns(): Promise<boolean> {
     const generation = this.generation;
+    const startedVisible = this.visible;
     let ok = true;
     this.options.requestRender();
     for (const column of [...this.prefs.columns]) {
       if (generation !== this.generation || !this.options.isActive()) return ok;
+      if ((startedVisible && !this.visible) || (typeof document !== "undefined" && document.hidden)) return ok;
       if (!this.has(column)) continue;
       ok = (await this.refreshColumn(column, generation)) && ok;
     }

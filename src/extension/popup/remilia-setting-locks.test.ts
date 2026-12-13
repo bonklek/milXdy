@@ -9,7 +9,7 @@ describe("account setting availability", () => {
       expect(requiresRemiliaLogin(setting), setting).toBe(true);
   });
   it("keeps public badges, banners, Wiki and custom theme controls available", () => {
-    for (const setting of ["remistats.enabled", "remistats.showTooltips", "remistats.banners.shelf",
+    for (const setting of ["remistats.followDiscovery", "reminetChat.mute.enabled", "remistats.enabled", "remistats.showTooltips", "remistats.banners.shelf",
       "wiki.enabled", "wikiSidebar.enabled", "visualInterfaceAccentColor", "rootVisuals.pfpShape", "interfaceSounds.volume"])
       expect(requiresRemiliaLogin(setting), setting).toBe(false);
   });

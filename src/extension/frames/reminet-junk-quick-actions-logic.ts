@@ -6,13 +6,17 @@
  * visible crafting slots; the user presses the native Craft button, and success
  * is reported only after the native inventory confirms it.
  *
- * Eligibility mirrors milXdy's former Crunch All Junk rule (git 900d40e): loose
- * junk is any inventory type that is not a known protected item (beetles,
- * flowers, pollen, junk cubes, collectibles, hammers, keys, trophies, shelves,
- * cheese). Anything locked, equipped, unavailable, or of unknown count is
- * excluded. The Junk Tessy recipe material/size below is an unverified
- * assumption pending live QA; RemiliaNET's native Craft remains the authority.
+ * Only reviewed loose junk types may be staged. New inventory types stay excluded.
  */
+const looseJunk = new Set([
+  "ballpoint_pen", "bendy_straw", "bike_reflector", "bottle_cap", "broken_firework", "burger_wrapper", "button",
+  "chewed_eraser", "chip_bag", "chocolate_bar", "chocolate_wrapper", "cigarette_butt", "coffee_can", "cracker_wrapper",
+  "deodorant_can", "empty_noodle_cup", "event_band", "glue_stick", "green_army_man", "grenade_pin", "guitar_pick",
+  "gum_wrapper", "headphones_90s", "jack_adapter", "juicebox", "marble", "matchbook", "origami_crane", "paperclip",
+  "pebble", "pill_bottle", "pokkiri_box", "ramune_bottle", "red_whistle", "rubber_band", "salt_pepper_packet",
+  "scratch_off", "sim_card", "smiley_pebble", "soda_can_tab", "stamp", "train_ticket_stub", "watch_battery",
+  "wine_cork", "wristband",
+]);
 
 export const PROTECTED_CRAFT_ITEM_TYPES: ReadonlySet<string> = new Set([
   "green", "purple", "ladybug", "cucumber", "monarch", "pond", "giraffe_weevil", "pillbug",
@@ -31,7 +35,7 @@ export const PROTECTED_CRAFT_ITEM_TYPES: ReadonlySet<string> = new Set([
   "specimen_pin", "cheese",
 ]);
 
-/** Assumed recipes, staged into the native assemble slots in order. */
+/** Native recipes, staged into the native assemble slots in order. */
 export const JUNK_CRUNCH_INPUTS = 2;
 export const JUNK_TESSY_MATERIAL = "junk_cube_t1";
 export const JUNK_TESSY_INPUTS = 3;
@@ -60,8 +64,9 @@ function exclusionReason(item: CraftInventoryItem): JunkExclusionReason | null {
   if (item.locked) return "locked";
   if (item.equipped) return "equipped";
   if (item.unavailable) return "unavailable";
-  if (item.count === null || !Number.isFinite(item.count)) return "unknown-count";
+  if (item.count === null || !Number.isSafeInteger(item.count)) return "unknown-count";
   if (item.count < 1) return "empty";
+  if (!looseJunk.has(item.type)) return "invalid";
   return null;
 }
 
@@ -98,7 +103,7 @@ export function planQuickCrunch(items: readonly CraftInventoryItem[]): QuickCraf
 export function planJunkTessyAssembly(items: readonly CraftInventoryItem[]): QuickCraftPlan {
   const material = items.find((item) => item.type === JUNK_TESSY_MATERIAL);
   const usable = material && !material.unavailable && !material.locked && !material.equipped
-    && material.count !== null && Number.isFinite(material.count) ? Math.floor(material.count) : 0;
+    && material.count !== null && Number.isSafeInteger(material.count) ? Math.floor(material.count) : 0;
   const candidates = usable > 0 ? [{ type: JUNK_TESSY_MATERIAL, count: usable }] : [];
   if (usable < JUNK_TESSY_INPUTS) {
     return { status: "unavailable", action: "tessy", candidates, reason: `Needs ${JUNK_TESSY_INPUTS} crunched junk cubes; ${usable} available.` };
@@ -112,11 +117,11 @@ export type CraftSlotSnapshot = Readonly<Record<string, string | null | undefine
 export function stagingSlotsFor(slotIds: readonly string[], slots: CraftSlotSnapshot, inputs: readonly string[]): string[] | null {
   if (slotIds.length < inputs.length) return null;
   const targets = slotIds.slice(0, inputs.length);
-  return targets.every((slotId) => !slots[slotId]) ? targets : null;
+  return slotIds.every((slotId) => !slots[slotId]) && !Object.values(slots).some(Boolean) ? targets : null;
 }
 
 export function stagingConfirmed(slots: CraftSlotSnapshot, targets: readonly string[], inputs: readonly string[]): boolean {
-  return targets.every((slotId, index) => slots[slotId] === inputs[index]);
+  return Object.values(slots).filter(Boolean).length === inputs.length && targets.every((slotId, index) => slots[slotId] === inputs[index]);
 }
 
 export type CraftOutcome = "confirmed" | "unchanged" | "unexpected";
@@ -136,13 +141,15 @@ export function craftOutcome(
   let matches = true;
   for (const [type, amount] of needed) {
     const previous = before.get(type);
-    const next = after.get(type) ?? 0;
+    const next = after.get(type);
+    if (next === undefined) return "unexpected";
     if (previous === undefined) return "unexpected";
     if (next !== previous) changed = true;
     if (previous - next !== amount) matches = false;
   }
   if (!changed) return "unchanged";
-  return matches ? "confirmed" : "unexpected";
+  const output = inputs[0] === JUNK_TESSY_MATERIAL ? "junk_cube_t2" : JUNK_TESSY_MATERIAL;
+  return matches && after.get(output) === (before.get(output) ?? 0) + 1 ? "confirmed" : "unexpected";
 }
 
 export function describeQuickCraftPlan(plan: QuickCraftPlan): string {
@@ -151,5 +158,5 @@ export function describeQuickCraftPlan(plan: QuickCraftPlan): string {
   const counts = new Map<string, number>();
   for (const input of plan.inputs) counts.set(input, (counts.get(input) ?? 0) + 1);
   const list = [...counts].map(([type, count]) => `${count} × ${type}`).join(", ");
-  return `${label} will place ${list} into RemiliaNET's crafting slots (${plan.repeatable} possible in total). Nothing is crafted until you press RemiliaNET's Craft button.`;
+  return `${label} will place ${list} into RemiliaNET's crafting slots for one ${plan.action === "crunch" ? "junk cube" : "Junk Tessy"} (${plan.repeatable} possible in total). Nothing is crafted until you press RemiliaNET's Craft button.`;
 }

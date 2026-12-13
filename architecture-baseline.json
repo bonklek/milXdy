@@ -13,13 +13,13 @@
     "scripts/packages/verify-local-app-trust-gates.mjs": 1082,
     "scripts/verify/app-sdk-compliance.mjs": 621,
     "src/apps/beetol/content.js": 847,
-    "src/apps/milady-maxxer/content.ts": 1937,
+    "src/apps/milady-maxxer/content.ts": 1926,
     "src/apps/milady-maxxer/styles.ts": 1916,
     "src/apps/miladychan-portal/content.ts": 841,
     "src/apps/music/content.ts": 3137,
     "src/apps/post-reading/content.ts": 2397,
     "src/apps/post-reading/player.ts": 777,
-    "src/apps/reminet-chat/content.ts": 2550,
+    "src/apps/reminet-chat/content.ts": 2537,
     "src/apps/remistats/content.js": 2359,
     "src/apps/root-visuals/content.ts": 791,
     "src/apps/wiki-links/content.ts": 1176,
@@ -140,7 +140,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 1937
+      "maximumLogicalLines": 1926
     },
     {
       "id": "existing-emergency-src-apps-milady-maxxer-styles-ts",
@@ -195,7 +195,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2550
+      "maximumLogicalLines": 2537
     },
     {
       "id": "existing-emergency-src-apps-remistats-content-js",

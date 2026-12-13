@@ -4,32 +4,36 @@ export const DISABLE_MEDIA_AUTOPLAY_KEY = "milxdy.media.disableAutoplay";
 /** How long a press on a player counts as intent for the play() it triggers. */
 export const USER_PLAY_INTENT_MS = 1500;
 const PLAYER = '[data-testid="videoPlayer"], [data-testid="videoComponent"], [data-testid="tweetPhoto"], video';
-const MODAL = '[role="dialog"], [aria-modal="true"]';
 const OWN_UI = '[id^="milxdy-"], #beetol-hunter-root';
 const PLAY_KEYS = new Set(["Enter", " ", "Spacebar", "k", "K"]);
 let disposeActiveGuard: (() => void) | null = null;
 
-type MediaNode = { closest(selector: string): MediaNode | null; contains(other: never): boolean };
+type MediaNode = { currentSrc?: string; src?: string; srcObject?: unknown; closest(selector: string): MediaNode | null; contains(other: never): boolean };
 
 /**
  * Decides whether a video may play. Only a trusted press on that video's own
- * player (or on media that opens a viewer dialog) counts as an explicit start;
- * once started by the user, later plays of the same element are left alone.
+ * player counts as an explicit start;
+ * once started by the user, later plays of the same source are left alone.
  */
 export function createAutoplayPolicy(now: () => number = () => Date.now()) {
-  const userStarted = new WeakSet<object>();
+  const userStarted = new WeakMap<object, unknown>();
   let intent: { player: MediaNode; at: number } | null = null;
   return {
     noteGesture(target: MediaNode | null): void {
       const player = target?.closest(PLAYER);
-      if (player) intent = { player, at: now() };
+      intent = player ? { player, at: now() } : null;
     },
     allows(video: MediaNode): boolean {
       if (video.closest(OWN_UI)) return true;
-      if (userStarted.has(video)) return true;
+      const source = video.srcObject ?? (video.currentSrc || video.src || "");
+      if (userStarted.get(video) === source) {
+        intent = null;
+        return true;
+      }
       if (!intent || now() - intent.at > USER_PLAY_INTENT_MS) return false;
-      if (!intent.player.contains(video as never) && !video.closest(MODAL)) return false;
-      userStarted.add(video);
+      if (!intent.player.contains(video as never)) return false;
+      intent = null;
+      userStarted.set(video, source);
       return true;
     },
   };

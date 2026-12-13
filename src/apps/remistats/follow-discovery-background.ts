@@ -2,7 +2,6 @@ import { remiliaApiClient } from "../../platform/background/remilia-api-registra
 import {
   FOLLOW_DISCOVERY_SETTING_KEY,
   FOLLOW_GRAPH_OBSERVE_LIMIT,
-  FOLLOW_GRAPH_STORAGE_KEY,
   RemiStatsFollowDiscoveryService,
   type FollowObservation,
 } from "./follow-discovery";
@@ -55,10 +54,10 @@ export function handleFollowDiscoveryMessage(service: RemiStatsFollowDiscoverySe
 export function createFollowDiscoveryService(authUsername: () => Promise<string>): RemiStatsFollowDiscoveryService {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "sync" && changes[FOLLOW_DISCOVERY_SETTING_KEY] && changes[FOLLOW_DISCOVERY_SETTING_KEY].newValue !== true) {
-      void chrome.storage.local.remove(FOLLOW_GRAPH_STORAGE_KEY);
+      void service.reset();
     }
   });
-  return new RemiStatsFollowDiscoveryService(
+  const service = new RemiStatsFollowDiscoveryService(
     remiliaApiClient,
     {
       async get(key) { return (await chrome.storage.local.get(key))[key]; },
@@ -68,6 +67,7 @@ export function createFollowDiscoveryService(authUsername: () => Promise<string>
     async () => (await chrome.storage.sync.get({ [FOLLOW_DISCOVERY_SETTING_KEY]: false }))[FOLLOW_DISCOVERY_SETTING_KEY] === true,
     authUsername,
   );
+  return service;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

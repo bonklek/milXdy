@@ -233,3 +233,15 @@ describe("RemiStats follow-graph friend discovery", () => {
     });
   });
 });
+
+it("does not repopulate a graph disabled during a read", async () => {
+  const options = { enabled: true };
+  const { service, storage, graph } = setup(options);
+  const read = (key: string) => structuredClone(storage.data.get(key));
+  vi.spyOn(storage, "get").mockImplementation(async key => {
+    options.enabled = false;
+    return read(key);
+  });
+  await service.observe("me", [{ xHandle: "other", following: true, followsYou: false }]);
+  expect(graph()).toBeUndefined();
+});

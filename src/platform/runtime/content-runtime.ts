@@ -3806,7 +3806,7 @@ export function createContentRuntime(apps: readonly MilxdyAppManifest[], site: M
   }
 
   function allowsFastModerateSurfaceImport(app: MilxdyAppManifest): boolean {
-    return app.id === "remistats";
+    return app.id === "remistats" || app.id === "feedDiscovery";
   }
 
   function shouldIdleSurfaceImport(app: MilxdyAppManifest): boolean {

@@ -58,8 +58,8 @@ relationship with the X profile you are viewing. It is off by default.
 - The chip sits beside X's **Follow** button but is labeled and styled as a
   RemiNet relationship. RemiNet friendship and X following are separate.
 - **RemiNet friend** means the official API reports you are friends.
-- **Add RemiNet friend ↗** opens that person's RemiliaNET profile in a new tab.
-  API v1 documents no add-friend operation, so milXdy does not send friend
+- **Open RemiNet profile ↗** opens that person's RemiliaNET profile in a new tab.
+  This version has no verified delegated write flow. milXdy does not send friend
   requests. You send the request yourself on RemiliaNET.
 - **RemiNet: connect** means Remilia is disconnected or lacks
   `remilia:directory.read`. Connect or reconnect from the extension popup.
@@ -67,7 +67,7 @@ relationship with the X profile you are viewing. It is off by default.
   X handle. milXdy never guesses from similar names.
 - **RemiNet busy** and **RemiNet unavailable** report rate limits and service
   errors. They change nothing.
-- On your own profile the chip stays hidden.
+- Your own linked profile shows **Your RemiNet profile**.
 
 Each visited profile sends only its X handle to the extension background. The
 background resolves the handle through `POST /api/v1/directory/resolve`
@@ -76,7 +76,7 @@ background resolves the handle through `POST /api/v1/directory/resolve`
 `viewerContext.areFriends` and `isOwnProfile` fields. Tokens never reach the X
 page. Settled states cache for two minutes in the background (per connected
 account) and for one minute on the page. Directory misses cache for one minute.
-Failures are not cached. Navigating to another profile discards in-flight
+The page waits 15 seconds before retrying a failure. Navigating to another profile discards in-flight
 results so the earlier profile's state does not show.
 
 ## RemiNet Besties Sidebar
@@ -109,7 +109,7 @@ The top-friend list (`friendsDisplayed`) and linked accounts (`connections`)
 are fields the profile endpoint returns but API v1 does not yet document. If
 Remilia removes them, the module stays hidden. Results cache for ten minutes
 in the background (per connected account) and five minutes on the page.
-Missing identities cache for one minute. Failures are not cached. There is no
+Missing identities cache for one minute. The page waits 15 seconds before retrying a failure. There is no
 background polling. Navigating to another profile removes the module and
 discards in-flight results.
 

@@ -1,3 +1,4 @@
+import { formatNumber, formatShortDate, catchRate } from "./stats-format";
 import { manuallyCaughtAccount } from "./milady-list";
 import { createMaxxerAccountStateLoader } from "./account-state-loader";
 import { pokeStatisticsSection, observeRemiNetPokeCredits } from "./poke-statistics-panel";
@@ -36,7 +37,7 @@ import type {
 import { animateOverlayAppClose, ensureOverlayAppChromeStyles, markOverlayAppLayoutReady, prepareOverlayAppRoot } from "../../platform/overlay/app-chrome";
 
 import { detectAvatar, disposeDetection } from "./detection";
-import { settingsChangeNeedsReprocess, shouldLookUpBeetles } from "./shared/collection-treatment";
+import { beetlePresence, settingsChangeNeedsReprocess, shouldLookUpBeetles } from "./shared/collection-treatment";
 import { allowFacelordHandle, markFacelordCandidate } from "./facelord-effects";
 import { clearUnfollowHint, updateUnfollowHint } from "./unfollow-hints";
 import type { UnfollowCollectionSignal } from "./shared/unfollow-suggestions";
@@ -110,7 +111,7 @@ const MAXXER_PANEL_MIN_HEIGHT = 260;
 
 const processed = new WeakMap<HTMLElement, string>();
 const processedNotifications = new WeakMap<HTMLElement, string>();
-const remiStatsBeetleCache = new Map<string, Promise<boolean>>();
+const remiStatsBeetleCache = new Map<string, Promise<boolean | null>>();
 
 let settings: ExtensionSettings = DEFAULT_SETTINGS;
 let scanScheduled = false;
@@ -743,22 +744,6 @@ function handleMaxxerPanelInput(event: Event): void {
 function refreshMaxxerPanel(): void {
   updateMaxxerDockState();
   if (maxxerPanelRoot?.isConnected) renderMaxxerPanel();
-}
-
-function formatNumber(value: number): string {
-  return Math.round(value).toLocaleString();
-}
-
-function catchRate(caught: number, seen: number): string {
-  if (seen <= 0) return "0%";
-  const rate = (caught / seen) * 100;
-  return `${rate.toFixed(rate >= 10 ? 0 : 1)}%`;
-}
-
-function formatShortDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unknown date";
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 function escapeHtml(value: string): string {
@@ -2161,41 +2146,42 @@ function mergeUniqueStrings(
  */
 async function isTweetBeetleCollectionMatch(tweet: HTMLElement, handle: string): Promise<boolean> {
   const hasBeetles = await lookUpRemiStatsBeetles(handle);
-  if (hasBeetles && !settings.includeRemiStatsBeetles) tweet.dataset.miladymaxxerBeetleExempt = "true";
+  if (hasBeetles === null || (hasBeetles && !settings.includeRemiStatsBeetles)) tweet.dataset.miladymaxxerBeetleExempt = "true";
   else delete tweet.dataset.miladymaxxerBeetleExempt;
-  return hasBeetles && settings.includeRemiStatsBeetles;
+  return hasBeetles === true && settings.includeRemiStatsBeetles;
 }
 
 async function hasRemiStatsBeetles(handle: string): Promise<boolean> {
   if (!settings.includeRemiStatsBeetles) return false;
-  return lookUpRemiStatsBeetles(handle);
+  return (await lookUpRemiStatsBeetles(handle)) === true;
 }
 
-async function lookUpRemiStatsBeetles(handle: string): Promise<boolean> {
+async function lookUpRemiStatsBeetles(handle: string): Promise<boolean | null> {
   if (!shouldLookUpBeetles(settings)) return false;
   const normalized = normalizeHandle(handle);
-  if (!normalized) return false;
+  if (!normalized) return null;
   let cached = remiStatsBeetleCache.get(normalized);
   if (!cached) {
-    cached = fetchRemiStatsBeetles(normalized);
+    cached = fetchRemiStatsBeetles(normalized).then(result => {
+      if (result === null) remiStatsBeetleCache.delete(normalized);
+      return result;
+    });
     remiStatsBeetleCache.set(normalized, cached);
   }
   return cached;
 }
 
-async function fetchRemiStatsBeetles(handle: string): Promise<boolean> {
-  if (!lifecycleActive() || !runtimeSendMessage) return false;
+async function fetchRemiStatsBeetles(handle: string): Promise<boolean | null> {
+  if (!lifecycleActive() || !runtimeSendMessage) return null;
   try {
     const response = await runtimeSendMessage<{
       ok: boolean;
-      profile?: { beetleCount?: unknown };
+      partial?: boolean; profile?: { beetleCount?: unknown; sources?: string[] };
     }>({ type: "reminetIdentity:getProfile", xHandle: handle }, "miladymaxxer identity lookup");
-    if (!lifecycleActive()) return false;
-    if (!response?.ok) return false;
-    const beetles = Number(response.profile?.beetleCount);
-    return Number.isFinite(beetles) && beetles > 0;
+    if (!lifecycleActive()) return null;
+    return response?.ok && !response.partial ? beetlePresence(response.profile) : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

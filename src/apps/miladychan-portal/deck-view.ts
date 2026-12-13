@@ -24,6 +24,7 @@ export type DeckColumnState = {
 };
 
 export type DeckViewHandlers = {
+  setCompact: (compact: boolean) => void;
   setLive: (seconds: DeckLiveSeconds) => void;
   refresh: () => void;
   add: (column: DeckColumn) => void;
@@ -36,6 +37,7 @@ export type DeckViewHandlers = {
 
 type DeckRenderInput = {
   columns: readonly DeckColumn[];
+  compact: boolean;
   liveSeconds: DeckLiveSeconds;
   state: (column: DeckColumn) => DeckColumnState | undefined;
   status: string;
@@ -46,6 +48,7 @@ type DeckRenderInput = {
 export function renderDeck(body: HTMLElement, input: DeckRenderInput): void {
   const deck = document.createElement("section");
   deck.className = "milxdy-chan-deck";
+  deck.dataset.compact = String(input.compact);
   deck.setAttribute("aria-label", "Miladychan deck");
   deck.append(createToolbar(input));
   if (!input.columns.length) {
@@ -85,7 +88,12 @@ function createToolbar(input: DeckRenderInput): HTMLElement {
   status.className = "milxdy-chan-deck-status";
   status.setAttribute("role", "status");
   status.textContent = `${input.columns.length}/${DECK_MAX_COLUMNS} columns · ${input.status}`;
-  toolbar.append(live, refresh, status);
+  const compact = document.createElement("button");
+  compact.type = "button";
+  compact.textContent = "Compact";
+  compact.setAttribute("aria-pressed", String(input.compact));
+  compact.addEventListener("click", () => input.handlers.setCompact(!input.compact));
+  toolbar.append(live, refresh, compact, status);
   return toolbar;
 }
 

@@ -69,6 +69,10 @@ Custom Appearance groups separate Root X controls from mirrors. Root X controls 
 
 After changing major toggles, reload affected X/Twitter tabs so old content scripts and CSS are replaced.
 
+## Social Tuning
+
+[Discovery Inserts](feed-discovery.md) · [Usage Monitor](usage-monitor.md) · [Maxxer](milady-maxxer.md) · [RemiStats](remistats.md) · [Chat](reminet-chat.md) · [Beetol](beetol.md) · [Miladychan](miladychan-portal.md)
+
 ## Composer Tools
 
 Composer Tools is a lightweight feature module for X/Twitter post and DM composers. When enabled from Apps & Features, or from the Main tab popup mirror during settings migration, typing `--` in a supported composer is converted locally into an em dash.

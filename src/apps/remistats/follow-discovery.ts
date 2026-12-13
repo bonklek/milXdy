@@ -102,6 +102,7 @@ export class RemiStatsFollowDiscoveryService {
         }
         graph.edges[xHandle] = { following: observation.following === true, followsYou: observation.followsYou === true, seenAt: at };
       }
+      if (!(await this.isEnabled())) return { ok: false, observed: 0 };
       pruneGraph(graph);
       await this.storage.set(FOLLOW_GRAPH_STORAGE_KEY, graph);
       return { ok: true, observed: Object.keys(graph.edges).length };
@@ -125,6 +126,7 @@ export class RemiStatsFollowDiscoveryService {
         failure = error as RemiliaApiError;
         changed = true;
       }
+      if (!(await this.isEnabled())) return discoveryResult("disabled", [], emptyStats());
       if (changed) {
         pruneGraph(graph);
         await this.storage.set(FOLLOW_GRAPH_STORAGE_KEY, graph);
@@ -140,7 +142,7 @@ export class RemiStatsFollowDiscoveryService {
       const username = normalizeRemiliaUsername(usernameInput);
       const stored = await this.storage.get(FOLLOW_GRAPH_STORAGE_KEY);
       const graph = parseFollowGraph(stored);
-      if (!username || !graph) return { ok: false };
+      if (!username || !graph || !(await this.isEnabled())) return { ok: false };
       graph.dismissed = [...graph.dismissed.filter((entry) => entry !== username), username].slice(-DISMISSED_LIMIT);
       await this.storage.set(FOLLOW_GRAPH_STORAGE_KEY, graph);
       return { ok: true };
@@ -181,6 +183,7 @@ export class RemiStatsFollowDiscoveryService {
     let changed = false;
     for (let index = 0; index < stale.length; index += DIRECTORY_BATCH) {
       const batch = stale.slice(index, index + DIRECTORY_BATCH);
+      if (!(await this.isEnabled())) return false;
       const directory = await this.client.resolveDirectory(batch.map((value) => ({ type: "x_handle" as const, value })));
       if (!directory.ok) {
         if (changed) return true;
@@ -228,6 +231,7 @@ export class RemiStatsFollowDiscoveryService {
       if (freshSuggestions + usernames.length >= FOLLOW_DISCOVERY_RECOMMENDATIONS || usernames.length >= FOLLOW_DISCOVERY_PROFILE_READS) break;
     }
     for (const username of usernames) {
+      if (!(await this.isEnabled())) return false;
       const profile = await this.client.getUserProfile(username, { authenticated: true });
       if (!profile.ok) {
         if (profile.error.status === 404) {

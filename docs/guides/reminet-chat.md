@@ -32,12 +32,19 @@ RemiliaNET media and `pfp.remilia.net` URLs.
 
 On RemiliaNET global chat, hover or keyboard-focus **Last read** or **Jump to present** to reveal its dismissal control. Dismissing either removes only that marker kind for the current page document; it does not hide messages, change read history, send a request, or persist across a page navigation/reload.
 
+## Draft emoji
+
+Use the smile menu next to the text field in the popout or the native global chat panel.
+Choose an emoji to insert it at the cursor or replace the current selection. The draft
+keeps focus and waits for you to send it. The menu uses the browser’s keyboard and
+screen reader controls. It stays out of private conversations and unrecognized composers.
+
 ## reminet-mute add-on
 
 The optional **reminet-mute** add-on hides chosen users and keywords in RemiNet
 global chat, in your browser only. It is off by default.
 
-- Turn it on from the **Mute** control in the chat popout header, or with the
+- Turn it on from the **Mute** control in the chat popout side rail, or with the
   **reminet-mute add-on** setting on the RemiNet Chat app card.
 - In the popout, the Mute panel adds and removes muted `~handles` and blocked
   keywords (**contains** by default, or **whole word**), pauses filtering, and
@@ -46,8 +53,8 @@ global chat, in your browser only. It is off by default.
 - On RemiliaNET, one **milXdy Mute** status line appears above the global-chat
   list with the hidden count and **Pause**/**Resume**. It appears only while the
   add-on is on and the native list is present.
-- The popout and RemiliaNET read one local record, so a mute, pause, or removal
-  on either surface applies to the other at once and survives reloads and
+- The popout and RemiliaNET read one local record, so list changes in the popout and pauses
+  on either surface apply to both and survive reloads and
   reopening the popout. Filtering applies to official REST history, older pages,
   and live updates alike.
 - **Disable** keeps your lists. **Remove add-on and clear lists** (with a

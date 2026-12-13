@@ -62,6 +62,17 @@ describe("Miladychan deck controller", () => {
     expect(harness.loaded.at(-1)?.[0]).toMatchObject({ board: "remilio", id: 5, post_count: 2 });
   });
 
+  it("stops requesting columns when the deck closes mid-refresh", async () => {
+    const harness = createHarness({ columns: [{ kind: "board", board: "milady" }, { kind: "board", board: "ai" }] }, () => {
+      harness.deck.setVisible(false);
+      return { threads: [] };
+    });
+    await harness.deck.load();
+    harness.deck.setVisible(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(harness.urls).toHaveLength(1);
+  });
+
   it("polls only while visible with live refresh on, and stops when hidden from the portal", async () => {
     const harness = createHarness({ liveSeconds: 30, columns: [{ kind: "board", board: "milady" }] }, () => ({ threads: [] }));
     await harness.deck.load();

@@ -3,13 +3,14 @@ import { refreshSettingsChoice } from "./settings-tiles";
 const accountSettings = new Set([
   "visualUseRemiliaProfileColor", "visualPokePlacement", "visualIncomingPokeGold", "visualReminetChatOverlay",
   "beetolColor", "beetolMode", "remistats.likeAutoPoke", "remistats.pokeAutoLike", "remistats.profileFriendState",
-  "remistats.profileBesties", "remistats.followDiscovery",
+  "remistats.profileBesties",
   "remistats.beetol.enabled", "reminet.beetleReducedMotion", "reminet.beetleInstantResults",
   "pokes.autoLike", "pokes.incomingGold", "pokes.placement",
 ]);
 
 /** Public profile decoration and Wiki settings do not require a connection. */
 export function requiresRemiliaLogin(setting: string): boolean {
+  if (setting === "reminetChat.mute.enabled") return false;
   return accountSettings.has(setting) || setting.startsWith("reminetChat.") || setting.startsWith("beetol.")
     || setting.startsWith("remistats.sounds.");
 }

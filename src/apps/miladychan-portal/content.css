@@ -1191,3 +1191,6 @@
     scroll-snap-type: none;
   }
 }
+
+.milxdy-chan-deck[data-compact="true"] .milxdy-chan-deck-column-body { gap: 2px; padding: 2px; }
+.milxdy-chan-deck[data-compact="true"] .milxdy-chan-deck-column-body > * { padding: 4px; margin-block: 2px; line-height: 1.2; }

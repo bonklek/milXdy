@@ -92,22 +92,20 @@ milXdy buttons above the craft panel:
 - **Assemble Junk Tessys** is enabled only when enough crunched junk cubes are
   present, and shows the cubes it will place.
 
-Eligible junk is any inventory item that is not a beetle, flower, pollen,
-junk cube, collectible, trophy, shelf, hammer, key, or cheese, and is not
-locked, equipped, unavailable, or of unknown count. Nothing happens until you
+Only recognized loose junk is eligible. Unknown, locked, equipped, unavailable
+and uncounted items stay out of the selection. Nothing happens until you
 review the selection and choose **Place in craft slots**. milXdy then places
 the items only into empty Assemble slots, through the same site actions as
 drag and drop, and stops if Craft is in Smash mode or a slot is occupied.
 
 milXdy never presses Craft and sends no request. Press RemiliaNET's own
 **Craft** button, or clear the slots to cancel. milXdy reports success only
-after RemiliaNET's inventory shows the placed items were used. Otherwise it
-reports an unexpected change or, after one minute, that no confirmed result
-was seen. Reloading or leaving the page drops only milXdy's pending review;
-RemiliaNET keeps owning its slots and inventory.
+after RemiliaNET's inventory shows both the expected decrease and the new output.
+If a row disappears, the inventory changes unexpectedly or a minute passes
+without confirmation, check the native result before trying again. Reloading
+or leaving the page drops the pending review. RemiliaNET owns the slots and
+inventory throughout.
 
-Limitations: API v1 documents no craft operation, so crunching and assembling
-cannot run from the X/Twitter Beetol panel, and milXdy cannot process all junk
-in one step. The junk-crunch pair (two inputs) and the Junk Tessy recipe (three
-`junk_cube_t1` in the Assemble slots) are assumptions that need live
-confirmation. RemiliaNET's native Craft result stays authoritative.
+Use these actions on RemiliaNET itself. Each review stages a single recipe.
+Two loose items make one junk cube. Three first-tier junk cubes make a Junk Tessy.
+The native Craft result remains authoritative.
