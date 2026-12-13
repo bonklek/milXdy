@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.6
+
+- Customize how accounts, likes, discoveries, and videos appear on X.
+- Explore friend suggestions, mute global chat participants locally, and
+  manage Beetle junk from the inventory.
+- Try the Miladychan deck, optional usage reminders, and musical feedback.
+- Keep reader highlights aligned with timed speech across languages and seeks.
+
+See [milXdy 0.2.6 release notes](docs/releases/RELEASE_NOTES_0.2.6.md).
+
 ## 0.2.5
 
 - A full-page settings and appearance editor, an optional video post filter

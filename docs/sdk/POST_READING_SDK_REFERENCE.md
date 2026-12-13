@@ -1,13 +1,13 @@
 # Post-reading App SDK Reference
 
-Post-reading is the production external reference app for App SDK 0.2.5. Its
+Post-reading is the production external reference app for App SDK 0.2.6. Its
 feature source, settings, standalone adapter, package manifest, compatibility
 declaration, and acceptance matrix live in `bonklek/post-reading`. milXdy owns
 the public SDK runtime, shared services, trust policy, pinned source commit and
 package hash, and mirrors used to detect contract drift.
 
-The current pair is Post-reading `0.2.0-sdk.8` at commit
-`e08b625ec39cd52c616bc4d5477c35d841a9f5dd` with App SDK `0.2.5` and package
+The current pair is Post-reading `0.2.0-sdk.9` at commit
+`ac6e7df3399476d2e387668375ab62ca493cd90e` with App SDK `0.2.6` and package
 SHA-256 `7fe659a399abe105a315ad0029e414cd255f87aaf6cdfbfafdb25e49ac8a609f`.
 
 Run the complete cross-repository proof from this repository with:

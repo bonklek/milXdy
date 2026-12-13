@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageId": "post-reading",
-  "packageVersion": "0.2.0-sdk.8",
+  "packageVersion": "0.2.0-sdk.9",
   "sourceRepository": "https://github.com/bonklek/post-reading",
   "milxdyRepository": "https://github.com/bonklek/milXdy",
   "appSdk": {
     "minVersion": "0.2.5",
-    "targetVersion": "0.2.5"
+    "targetVersion": "0.2.6"
   },
   "manifestVersion": 1,
   "status": "reference-preview",

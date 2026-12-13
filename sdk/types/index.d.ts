@@ -1,5 +1,5 @@
 /**
- * Public content-app declarations for milXdy App SDK 0.2.5.
+ * Public content-app declarations for milXdy App SDK 0.2.6.
  *
  * These declarations are the portable author contract. They intentionally do
  * not expose runtime loading, scanning, or private platform helpers.

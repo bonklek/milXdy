@@ -9,7 +9,7 @@ import type {
 const manifest: PublicAppManifest = {
   id: "public-contract",
   name: "Public contract",
-  version: "0.2.5",
+  version: "0.2.6",
   description: "Public authoring declaration coverage.",
   surfaces: ["document", "composerAction", "replyAction"],
   loadTriggers: ["userAction"],
@@ -30,7 +30,7 @@ const packageManifest: MilxdyLocalAppPackageManifestV1 = {
   ...manifest,
   manifestVersion: 1,
   packageKind: "feature",
-  sdk: { minVersion: "0.2.5" },
+  sdk: { minVersion: "0.2.6" },
   contentEntry: "content.js",
   defaultEnabled: false,
   storageKeys: { local: [] },

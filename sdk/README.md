@@ -1,6 +1,6 @@
 # milXdy App SDK Starter Kit
 
-This directory is the standalone author kit for milXdy App SDK 0.2.5.
+This directory is the standalone author kit for milXdy App SDK 0.2.6.
 
 The supported distribution path uses the local Add-on Manager to validate and
 compose reviewed packages into a stable custom Chromium build. Package
@@ -10,7 +10,7 @@ declared App SDK contract.
 ## Contents
 
 - `types/index.d.ts`: the supported content-app lifecycle and context facade for
-  App SDK `0.2.5`, including site context, declared host actions, reviewed
+  App SDK `0.2.6`, including site context, declared host actions, reviewed
   Remilia operations, composer/reply callbacks, and managed utility windows.
 - `types/public-contract.test.ts`: positive and negative public-consumer
   compile coverage; it proves private runtime loader/scanner APIs remain absent.
