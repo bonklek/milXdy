@@ -1,3 +1,4 @@
+import { bufferedSpeech } from "./buffered-speech";
 import type { PostReadingSettings, SpeechState, SpeechStatus } from "./shared/types";
 import { createTtsEngine, type TtsEngine, type TtsSession } from "./ttsEngines";
 
@@ -135,10 +136,15 @@ export class SpeechController {
     this.onObservedBoundary = callback;
   }
 
+  private transportChunks(text: string, offset = 0) {
+    return this.settings.ttsEngine === "custom-http" && typeof Intl.Segmenter === "function"
+      ? bufferedSpeech(text, offset) : splitSpeechText(text, offset);
+  }
+
   speak(text: string, title: string): void {
     this.stopActiveSession();
     this.index = 0;
-    this.chunks = splitSpeechText(text);
+    this.chunks = this.transportChunks(text);
     this.activeHasSyncedBoundaries = false;
     this.activeStarted = false;
     this.currentStartPrimed = false;
@@ -161,7 +167,7 @@ export class SpeechController {
     const trimOffset = text.slice(startAt).length - remaining.length;
     this.stopActiveSession();
     this.index = 0;
-    this.chunks = splitSpeechText(remaining, startAt + trimOffset);
+    this.chunks = this.transportChunks(remaining, startAt + trimOffset);
     this.activeHasSyncedBoundaries = false;
     this.activeStarted = false;
     this.currentStartPrimed = false;

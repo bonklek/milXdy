@@ -65,3 +65,20 @@ it("rejects byte offsets inside a UTF-8 sequence and a lone sentence marker", ()
   expect(createMediaTimeline("🧭 go", invalid, 2)?.synced).toBe(false);
   expect(createMediaTimeline("🧭 go", [{ charIndex: 0, charLength: 5, time: 0 }], 2)?.synced).toBe(false);
 });
+
+it("aligns translated byte, tick, character and named speech marks to identical tokens", () => {
+  const text = "Café 🧭 go";
+  const fixtures = [
+    [[0, 5, 0], [6, 10, 520], [11, 13, 890]].map(([start, end, ms]) =>
+      ({ charIndex: start, charLength: end - start, time: ms / 1000, offsetUnit: "utf8" })),
+    [[0, 4, 0], [5, 2, 5200000], [8, 2, 8900000]].map(([charIndex, charLength, ticks]) =>
+      ({ charIndex, charLength, elapsedTime: ticks / 1e7 })),
+    Array.from(text, (_, charIndex) => ({ charIndex, time: charIndex / 10, offsetUnit: "codepoint" })),
+    [0, 5, 8].map((charIndex, i) => ({ charIndex, time: [0, 0.52, 0.89][i] })),
+  ];
+  for (const marks of fixtures) {
+    const timeline = createMediaTimeline(text, marks, 1.4)!;
+    expect(timeline.synced).toBe(true);
+    expect([0, 0.52, 0.89].map(time => timeline.at(time)?.charIndex)).toEqual([0, 5, 8]);
+  }
+});

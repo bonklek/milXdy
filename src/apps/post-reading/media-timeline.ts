@@ -1,3 +1,5 @@
+import { wordSpans } from "./reading-segments";
+
 // Provider offsets refer to the submitted chunk in UTF-16 units. All times are
 // seconds in the decoded media, including any leading silence.
 export type MediaCue = { charIndex: number; charLength: number; elapsedTime: number; endTime: number };
@@ -45,10 +47,6 @@ function readMark(value: unknown, text: string, duration: number, convert: Retur
   return { charIndex: from, charLength: to - from, elapsedTime: start, endTime: endTime ?? undefined };
 }
 
-function wordSpans(text: string): Span[] {
-  return Array.from(text.matchAll(/\S+/gu), match => ({ start: match.index, end: match.index + match[0].length }));
-}
-
 function upperBound<T>(items: readonly T[], value: number, key: (item: T) => number) {
   let lo = 0, hi = items.length;
   while (lo < hi) {
@@ -84,7 +82,8 @@ function groupMarks(spans: Span[], marks: Mark[]): Mark[] {
 }
 
 export function createMediaTimeline(text: string, input: unknown, duration: number) {
-  if (!Number.isFinite(duration) || duration <= 0) return null;
+  if (duration <= 0) return null;
+  if (Number.isNaN(duration)) duration = Infinity;
   const spans = wordSpans(text);
   if (!spans.length) return null;
   const convert = offsetsFor(text);
@@ -92,6 +91,7 @@ export function createMediaTimeline(text: string, input: unknown, duration: numb
     ? input.map(value => readMark(value, text, duration, convert)) : [];
   const groups = marks.every((mark): mark is Mark => mark !== null) ? groupMarks(spans, marks) : [];
   const synced = groups.length > 0 && (spans.length === 1 || groups.length > 1);
+  if (!synced && !Number.isFinite(duration)) return null;
   // Missing or incomplete metadata still follows the media clock, with no
   // assumption that estimated word positions are suitable for exact seeking.
   const starts: Mark[] = synced ? groups : spans.map(({ start, end }) => ({

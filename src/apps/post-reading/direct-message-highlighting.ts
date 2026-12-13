@@ -1,3 +1,4 @@
+import { wordSpans } from "./reading-segments";
 import { postReadingPerformancePolicy } from "./performance-policy";
 
 /** Private-message highlighting paints native ranges and never rewrites host-owned DOM. */
@@ -54,12 +55,10 @@ export function createConversationHighlight() {
       const normalized = characters.map(character => character.value).join('');
       // React can recycle the same body element. Never paint or restore stale content.
       if (normalized !== reviewedText) { clear(); return false; }
-      const words = Array.from(normalized.matchAll(/\S+/gu));
-      const word = words.find(match => relativeIndex >= match.index! && relativeIndex < match.index! + match[0].length)
-        || words.find(match => match.index! >= relativeIndex);
+      const word = wordSpans(normalized).find(span => span.end > relativeIndex);
       if (!word) { clear(); return false; }
-      const start = characters[word.index!]!.start;
-      const end = characters[word.index! + word[0].length - 1]!.end;
+      const start = characters[word.start]!.start;
+      const end = characters[word.end - 1]!.end;
       const range = body.ownerDocument.createRange();
       range.setStart(start.node, start.offset);
       range.setEnd(end.node, end.offset);

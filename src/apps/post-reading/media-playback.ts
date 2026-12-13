@@ -33,12 +33,50 @@ function finishMedia(signal: AbortSignal, stop: () => void, request: TtsRequest,
   else request.onError("Custom TTS audio playback failed.");
 }
 
+function canSeek(audio: HTMLAudioElement, time: number) {
+  const ranges = audio.seekable;
+  if (!ranges) return Number.isFinite(audio.duration);
+  for (let i = 0; i < ranges.length; i++) {
+    if (ranges.start(i) <= time && time < ranges.end(i)) return true;
+  }
+  return false;
+}
+
+function mediaClock(audio: HTMLAudioElement, request: TtsRequest, boundaries: unknown) {
+  const marks = request.settings.customTtsTimingMode === "engine" ? boundaries : null;
+  let duration = audio.duration;
+  let timeline = createMediaTimeline(request.text, marks, duration);
+  let current: MediaCue | undefined;
+  return {
+    get synced() { return Boolean(timeline?.synced); },
+    get ready() { return Boolean(timeline); },
+    progress: () => progressAt(audio, current),
+    sample() {
+      if (!Object.is(duration, audio.duration)) {
+        duration = audio.duration;
+        timeline = createMediaTimeline(request.text, marks, duration);
+      }
+      const cue = timeline?.at(audio.currentTime);
+      if (cue === current) return;
+      current = cue;
+      if (cue) request.onBoundary({ ...cue, estimated: !timeline?.synced });
+      else request.onStart(true);
+    },
+    seek(index: number) {
+      const cue = timeline?.synced && timeline.forCharacter(index);
+      if (!cue || !canSeek(audio, cue.elapsedTime)) return false;
+      audio.currentTime = cue.elapsedTime;
+      current = undefined;
+      return true;
+    },
+  };
+}
+
 export async function playMedia(request: TtsRequest, payload: Payload): Promise<TtsSession> {
   const audio = new Audio(payload.audioUrl);
   const events = new AbortController();
   const options = { signal: events.signal };
   let frame: number | undefined;
-  let current: MediaCue | undefined;
   let paused = false;
   const stop = () => {
     if (events.signal.aborted) return;
@@ -57,20 +95,12 @@ export async function playMedia(request: TtsRequest, payload: Payload): Promise<
     throw error;
   }
 
-  const timeline = createMediaTimeline(request.text,
-    request.settings.customTtsTimingMode === "engine" ? payload.boundaries : null, audio.duration);
-  const sample = () => {
-    if (!timeline || events.signal.aborted) return;
-    const cue = timeline.at(audio.currentTime);
-    if (cue === current) return;
-    current = cue;
-    if (cue) request.onBoundary({ ...cue, estimated: !timeline.synced });
-    else request.onStart(true); // A seek back into the initial silence.
-  };
+  const clock = mediaClock(audio, request, payload.boundaries);
   const tick = () => {
     frame = undefined;
-    sample();
-    if (timeline && !paused && !events.signal.aborted && !audio.paused && !audio.ended) {
+    if (events.signal.aborted) return;
+    clock.sample();
+    if (clock.ready && !paused && !events.signal.aborted && !audio.paused && !audio.ended) {
       frame = window.requestAnimationFrame(tick);
     }
   };
@@ -82,15 +112,22 @@ export async function playMedia(request: TtsRequest, payload: Payload): Promise<
   const fail = () => finish(false);
   audio.addEventListener("ended", () => finish(true), options);
   audio.addEventListener("error", fail, options);
-  for (const name of ["playing", "seeked", "ratechange", "timeupdate"]) audio.addEventListener(name, refresh, options);
+  for (const name of ["durationchange", "loadedmetadata", "playing", "seeked", "ratechange", "timeupdate"]) audio.addEventListener(name, refresh, options);
   document.addEventListener("visibilitychange", refresh, options);
   request.signal?.addEventListener("abort", stop, options);
-  request.onStart(Boolean(timeline));
+  request.onStart(true);
   refresh();
 
   return {
-    hasSyncedBoundaries: Boolean(timeline?.synced),
-    mediaProgress: timeline ? () => progressAt(audio, current) : undefined,
+    get hasSyncedBoundaries() { return clock.synced; },
+    mediaProgress: clock.progress,
+    get seekToCharIndex() {
+      return clock.synced ? (index: number) => {
+        if (events.signal.aborted || !clock.seek(index)) return false;
+        refresh();
+        return true;
+      } : undefined;
+    },
     pause() {
       paused = true;
       audio.pause();
@@ -102,13 +139,5 @@ export async function playMedia(request: TtsRequest, payload: Payload): Promise<
       void audio.play().then(refresh, () => { if (!paused) fail(); });
     },
     stop,
-    seekToCharIndex: timeline?.synced ? index => {
-      const cue = timeline.forCharacter(index);
-      if (!cue || events.signal.aborted) return false;
-      audio.currentTime = cue.elapsedTime;
-      current = undefined;
-      refresh();
-      return true;
-    } : undefined,
   };
 }

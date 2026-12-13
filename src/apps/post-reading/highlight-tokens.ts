@@ -22,21 +22,7 @@ export function createHighlightToken(
   return span;
 }
 
-export function splitHighlightParts(text: string, mode: HighlightTokenMode): string[] {
-  return mode === "smooth" ? splitSmoothParts(text) : text.match(/\S+|\s+/g) || [];
-}
-
-export function splitSmoothParts(text: string): string[] {
-  const raw = text.match(/[\p{L}\p{N}_'-]+[^\s\p{L}\p{N}_'-]*(?:[\s\u00a0]+)?|[^\s\p{L}\p{N}_'-]+(?:[\s\u00a0]+)?|[\s\u00a0]+/gu) || [];
-  const parts: string[] = [];
-  for (const part of raw) {
-    if (!part) continue;
-    const last = parts[parts.length - 1];
-    if (/^\s+$/.test(part) && last && !/\s$/.test(last)) parts[parts.length - 1] += part;
-    else parts.push(part);
-  }
-  return parts;
-}
+export { splitHighlightParts, splitSmoothParts } from "./reading-segments";
 
 function readableTokenLength(value: string): number {
   const match = value.match(/[\s\u00a0]+$/);
