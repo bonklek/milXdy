@@ -3,6 +3,7 @@ import { performanceModeSummary } from "./performance-summary";
 import { renderStatusGroups } from "./status-summary";
 import { NON_FOLLOWED_GIF_FILTER_KEY, VIDEO_POST_FILTER_KEY } from "../../platform/runtime/feed-media-filters";
 import { renderAppearancePresentation } from "./settings-appearance-view";
+import { groupAppSettings } from "./settings-navigation";
 import { setupSettingsView } from "./settings-view";
 import { setupUpdateStatus, formatCheckedAt } from "./update-status";
 import { setupSettingsAsciiArt } from "./settings-ascii-art";
@@ -251,13 +252,13 @@ async function boot(): Promise<void> {
   accountAccentColor = typeof savedAccent === "string" && /^#[0-9a-f]{6}$/i.test(savedAccent) ? savedAccent : "";
   setupBundledAppSettings(FIRST_PARTY_APPS);
   setupBundledAppSettings(FIRST_PARTY_APPS, true);
+  groupAppSettings();
   prepareSoundVolumes();
   setupSettingsTiles();
   setupColorControls();
   setupSettingsTooltips();
   applyBuildProfileAvailability();
   setupRemiliaSettingLocks();
-  setupTabs();
   setupSettingsFeedback();
   setupTabSearch();
   setupSettingsAsciiArt();
@@ -291,7 +292,6 @@ function applyBuildProfileAvailability(): void {
   document.documentElement.dataset.milxdyBuildProfile = BUILD_PROFILE;
   document.documentElement.dataset.milxdyBuildTarget = BUILD_TARGET;
   hideEmptySettingGroups();
-  ensureVisibleActivePanel();
 }
 
 function hideEmptySettingGroups(): void {
@@ -310,15 +310,6 @@ function hideEmptySettingGroups(): void {
       group.dataset.profileUnavailable = "true";
     }
   }
-}
-
-function ensureVisibleActivePanel(): void {
-  const activePanel = document.querySelector<HTMLElement>(".panel.is-active");
-  if (activePanel && !activePanel.hidden) return;
-  const fallbackPanel = document.querySelector<HTMLElement>('.panel[data-panel="suite"]');
-  const fallbackTab = document.querySelector<HTMLElement>('.tab[data-panel="suite"]');
-  for (const panel of Array.from(document.querySelectorAll<HTMLElement>(".panel"))) panel.classList.toggle("is-active", panel === fallbackPanel);
-  for (const tab of Array.from(document.querySelectorAll<HTMLElement>(".tab"))) tab.classList.toggle("is-active", tab === fallbackTab);
 }
 
 async function setupThemeControls(): Promise<void> {
@@ -1367,28 +1358,6 @@ async function migrateBeetolSettings(): Promise<void> {
     next.beetolMode = current[legacy.mode];
   }
   if (Object.keys(next).length) await chrome.storage.local.set(next);
-}
-
-function setupTabs(): void {
-  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".tab"));
-  const panels = Array.from(document.querySelectorAll<HTMLElement>(".panel"));
-  const activate = (target: string, updateHash = true) => {
-    // Preserve links to the former standalone Wiki and RemiliaNET panels.
-    if (target === "wiki" || target === "remistats") target = "remilia";
-    if (!tabs.some((tab) => tab.dataset.panel === target) || !panels.some((panel) => panel.dataset.panel === target)) return;
-    for (const entry of tabs) entry.classList.toggle("is-active", entry.dataset.panel === target);
-    for (const panel of panels) panel.classList.toggle("is-active", panel.dataset.panel === target);
-    if (updateHash) history.replaceState(null, "", `${location.pathname}${location.search}#${target}`);
-  };
-  const requestedPanel = location.hash.slice(1);
-  if (requestedPanel) activate(requestedPanel, false);
-  window.addEventListener("hashchange", () => activate(location.hash.slice(1), false));
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => {
-      const target = tab.dataset.panel;
-      if (target) activate(target);
-    });
-  }
 }
 
 function openAddonsFolderDatabase(): Promise<IDBDatabase> {

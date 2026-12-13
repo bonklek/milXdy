@@ -75,6 +75,11 @@ export function setupBundledAppSettings(apps: readonly MilxdyAppManifest[], soun
     if(soundsOnly && !appSoundSettings(app).length) continue;
     root.append(createBundledAppCard(app, soundsOnly, controls, voices));
   }
+  if (!soundsOnly) {
+    for (const card of root.querySelectorAll(".bundled-app")) {
+      if (!card.querySelector("[data-bundled-setting], [data-control]")) card.remove();
+    }
+  }
   void Promise.all(controls.map(loadBundledSetting));
   const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
     for(const item of controls) if(item.setting.storage.area === area && changes[item.setting.storage.key]) renderBundledSetting(item, changes[item.setting.storage.key].newValue);
@@ -86,6 +91,16 @@ export function setupBundledAppSettings(apps: readonly MilxdyAppManifest[], soun
     chrome.storage.onChanged.removeListener(listener);
     if(voices.length) speechSynthesis.removeEventListener("voiceschanged", refreshVoices);
   }, { once: true });
+}
+
+function hasDedicatedEditor(setting: AppSettingDefinition): boolean {
+  if (document.querySelector(`[data-control="${CSS.escape(setting.id)}"]`)) return true;
+  const { key, property } = setting.storage;
+  if (key === "milxdy.settings.visualTheme" && property) {
+    return Boolean(document.getElementById("visual" + property[0].toUpperCase() + property.slice(1)));
+  }
+  if (setting.id.startsWith("miladymaxxer.")) return Boolean(document.querySelector(`[data-control="milady.${CSS.escape(key)}"]`));
+  return ["appearance.profile", "pokes.autoLike", "beetol.enabled", "beetol.color", "beetol.mode"].includes(setting.id);
 }
 
 function createBundledAppCard(app: MilxdyAppManifest, soundsOnly: boolean, controls: BoundSetting[], voices: (() => void)[]): HTMLElement {
@@ -118,7 +133,7 @@ function createBundledAppCard(app: MilxdyAppManifest, soundsOnly: boolean, contr
     sounds.className = "secondary-button addon-sounds-link";
     sounds.textContent = "Sound settings";
     sounds.addEventListener("click", () => {
-      document.querySelector<HTMLButtonElement>('.tab[data-panel="audio"]')?.click();
+      document.querySelector<HTMLButtonElement>(`#settings-audio [data-topic="sound-${app.id}"]`)?.click();
       const target = document.querySelector<HTMLDetailsElement>(`#appSoundGroups [data-app-id="${app.id}"]`);
       if(target) { target.open = true; target.scrollIntoView({ block: "nearest" }); target.querySelector<HTMLElement>("summary")?.focus(); }
     });
@@ -126,8 +141,8 @@ function createBundledAppCard(app: MilxdyAppManifest, soundsOnly: boolean, contr
   }
   for(const setting of(soundsOnly ? soundSettings : (app.settings ?? []).filter(setting => !soundSettings.includes(setting)))) {
     if(["action", "status"].includes(setting.control.type)) continue;
-    // The full Wiki editor keeps its bespoke limits, article tools and bindings.
-    if(wikiSettings?.querySelector(`[data-control="${setting.id}"]`)) continue;
+    // Dedicated editors own their bindings, voice lists and login states.
+    if (!soundsOnly && hasDedicatedEditor(setting)) continue;
     appendBundledSetting(setting, app, body, status, soundsOnly, controls, voices);
   }
   if(app.available === false) {

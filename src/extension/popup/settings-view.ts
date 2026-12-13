@@ -9,7 +9,7 @@ export async function setupSettingsView(): Promise<void> {
     setupAppearancePage();
     const title = document.createElement('div');
     title.className = 'settings-page-heading';
-    title.innerHTML = '<h1>Settings</h1><p>Make milXdy your own.</p>';
+    title.innerHTML = '<h1>Settings</h1>';
     document.querySelector('.topbar-brand')?.append(title);
   }
   const button = document.getElementById('settingsOpenTab') as HTMLButtonElement | null;

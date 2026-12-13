@@ -44,10 +44,22 @@ try {
     results.push(result);
     if (!result.passed) { console.log(JSON.stringify(results, null, 2)); process.exitCode = 1; break; }
     if (mode === 'popup' && width === 440 && process.env.SETTINGS_SCREENSHOT) {
+      await send('Runtime.evaluate', { expression: 'document.getElementById("settingsBack").click(); document.getElementById("settingsBack").click(); document.activeElement.blur()' });
       const popup = await send('Page.captureScreenshot', { format: 'png' });
       await writeFile(process.env.SETTINGS_SCREENSHOT.replace(/\.png$/, '-popup.png'), Buffer.from(popup.data, 'base64'));
     }
+    if (mode === 'popup' && width === 440 && process.env.SETTINGS_SCREENSHOT) {
+      for (const [name, selector] of [["feed", ".category[data-panel=feed]"], ["fixer", "#settings-feed [data-topic=facelord]"], ["audio", ".category[data-panel=audio]"], ["voice", "#settings-audio [data-topic=voice]"], ["friends", "#settings-remilia [data-topic=friends]"]]) {
+        await send('Runtime.evaluate', { expression: `document.querySelector("${selector}").click()` });
+        const capture = await send("Page.captureScreenshot", { format: "png" });
+        await writeFile(process.env.SETTINGS_SCREENSHOT.replace(/\.png$/, `-popup-${name}.png`), Buffer.from(capture.data, "base64"));
+      }
+    }
     if (mode === 'tab' && process.env.SETTINGS_SCREENSHOT) {
+      await send('Runtime.evaluate', { expression: 'document.querySelector(\'.category[data-panel="feed"]\').click()' });
+      const feed = await send('Page.captureScreenshot', { format: 'png' });
+      await writeFile(process.env.SETTINGS_SCREENSHOT.replace(/\.png$/, `-feed-${width}.png`), Buffer.from(feed.data, 'base64'));
+      await send('Runtime.evaluate', { expression: 'document.querySelector("#settings-visual [data-topic=themes]").click()' });
       const screenshot = await send('Page.captureScreenshot', { format: 'png' });
       await writeFile(process.env.SETTINGS_SCREENSHOT.replace(/\.png$/, `-${width}.png`), Buffer.from(screenshot.data, 'base64'));
       if (width === 1280) {
@@ -58,7 +70,7 @@ try {
         const layout = await send('Page.getLayoutMetrics', {});
         const full = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height: layout.cssContentSize.height, scale: 1 } });
         await writeFile(process.env.SETTINGS_SCREENSHOT.replace(/\.png$/, '-full.png'), Buffer.from(full.data, 'base64'));
-        await send('Runtime.evaluate', { expression: 'document.querySelector(".appearance-sharing").open = true; document.querySelector(".appearance-sharing").scrollIntoView()' });
+        await send('Runtime.evaluate', { expression: 'document.querySelector("#settings-visual [data-topic=backup]").click(); document.querySelector(".appearance-sharing").scrollIntoView()' });
         const sharing = await send('Page.captureScreenshot', { format: 'png' });
         await writeFile(process.env.SETTINGS_SCREENSHOT.replace(/\.png$/, '-sharing.png'), Buffer.from(sharing.data, 'base64'));
       }

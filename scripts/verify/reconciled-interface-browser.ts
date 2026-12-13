@@ -40,7 +40,10 @@ const check = (value: unknown, label: string) => { if (!value) throw new Error(l
   const generated = (id: string) => document.querySelector<HTMLInputElement>(`[data-bundled-setting="${id}"]`);
   check(Boolean(generated("composerTools.enabled")), "Composer enablement is rendered from its manifest-owned bundled setting");
   check(Boolean(generated("remistats.sounds.enabled")) && Boolean(generated("remistats.sounds.volume")), "RemiStats sound enablement and gain render in generated sound controls");
-  for (const id of ["remistats.profileFriendState", "remistats.profileBesties", "remistats.followDiscovery",
+  for (const id of ["remistats.profileFriendState", "remistats.profileBesties", "remistats.followDiscovery", "post-reading.ttsEngine"]) {
+    check(Boolean(document.querySelector(`[data-control="${id}"]`)) && !generated(id), id + " uses one dedicated control");
+  }
+  for (const id of [
     "miladymaxxer.maxxerOtherTreatment", "miladymaxxer.facelordMode", "reminetChat.mute.enabled",
     "reminetChat.uxSounds.enabled", "reminetChat.uxSounds.volume", "reminetChat.uxSounds.ambient",
     "usageMonitor.enabled", "feedDiscovery.cadence"]) {

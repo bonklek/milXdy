@@ -26,7 +26,7 @@
     "src/apps/wiki-sidebar/content.ts": 957,
     "src/apps/wiki-sidebar/frameContent.ts": 994,
     "src/extension/background/index.ts": 1175,
-    "src/extension/popup/index.ts": 2347,
+    "src/extension/popup/index.ts": 2319,
     "src/platform/overlay/app-layout.ts": 798,
     "src/platform/runtime/content-runtime.ts": 4300,
     "src/platform/scanner/twitter-scanner.ts": 670
@@ -261,7 +261,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2347
+      "maximumLogicalLines": 2319
     },
     {
       "id": "existing-emergency-src-platform-runtime-content-runtime-ts",

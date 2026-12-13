@@ -94,25 +94,81 @@
       </section>
       </header>
 
-      <nav class="tabs" aria-label="milXdy settings">
-        <span class="tab-shell"><button class="tab is-active" type="button" data-panel="suite"><span>App</span></button></span>
-        <span class="tab-shell"><button class="tab" type="button" data-panel="visual"><span>Appearance</span></button></span>
-        <span class="tab-shell"><button class="tab" type="button" data-panel="audio"><span>Audio</span></button></span>
-        <span class="tab-shell"><button class="tab" type="button" data-panel="remilia"><span>Remilia</span></button></span>
-        <span class="tab-shell"><button class="tab" type="button" data-panel="addons"><span>Add-ons</span></button></span>
-        <button id="settingsSearchToggle" class="tab tab-search-toggle" type="button" aria-label="Search all settings" aria-expanded="false" aria-controls="tabSearchRow"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="5"/><path d="m14 14 5 5"/></svg></button>
-        <button id="settingsOpenTab" class="tab tab-open-settings" type="button" title="Open settings in a tab" aria-label="Open settings in a tab"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6m0-6L10 14M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg></button>
-      </nav>
-      <div id="tabSearchRow" class="tab-search-row" hidden>
+      <div class="settings-nav">
+        <div class="settings-tools">
+          <button id="settingsBack" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>All settings</button>
+          <button id="settingsSearchToggle" class="tab-search-toggle" type="button" aria-label="Search all settings" aria-expanded="false" aria-controls="tabSearchRow"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="5"/><path d="m14 14 5 5"/></svg><span>Search settings</span></button>
+        <button id="settingsOpenTab" class="tab-open-settings" type="button" title="Open settings in a tab" aria-label="Open settings in a tab"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6m0-6L10 14M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg></button>
+      </div>
+        <div id="tabSearchRow" class="tab-search-row" hidden>
         <input id="tabSearchInput" type="search" aria-label="Search all settings" placeholder="Search all settings" autocomplete="off">
         <button id="tabSearchClose" type="button" aria-label="Close search">×</button>
         <div id="settingsSearchResults" class="settings-search-results" aria-label="Search results" hidden></div>
         <p id="tabSearchEmpty" role="status" hidden>No matching settings</p>
       </div>
+        <nav class="tabs" aria-label="milXdy settings">
+          <button type="button" class="tab category" data-panel="feed">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9m4 0h5M3 12h3m4 0h11M3 18h11m4 0h3M12 4v4M6 10v4m8 2v4"/></svg>
+            <span>Feed &amp; social<small>Filters, Maxxer, discovery and usage</small></span>
+          </button>
+          <button type="button" class="tab category" data-panel="visual">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c4 0-2-6 3-6h2a4 4 0 0 0 4-4c0-4-4-8-9-8ZM7 12h.1M9 8h.1M14 7h.1M17 10h.1"/></svg>
+            <span>Appearance<small>Themes, fonts, avatars and likes</small></span>
+          </button>
+          <button type="button" class="tab category" data-panel="audio">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4"/></svg>
+            <span>Audio &amp; reading<small>Voices, playback and sound effects</small></span>
+          </button>
+          <button type="button" class="tab category" data-panel="remilia">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2m10-13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm4-3a3.5 3.5 0 0 1 0 6.5m2 3a5 5 0 0 1 4 5V20"/></svg>
+            <span>RemiliaNET<small>Friends, badges, Beetle and chat</small></span>
+          </button>
+          <button type="button" class="tab category" data-panel="addons">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM3 14h7v7H3zM14 14h7v7h-7zM14 6.5h7M17.5 3v7"/></svg>
+            <span>Apps &amp; add-ons<small>Wiki, Share Kit, Miladychan and more</small></span>
+          </button>
+          <button type="button" class="tab category" data-panel="suite">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8m-4-4v4"/></svg>
+            <span>General<small>Quick setup, menu theme and performance</small></span>
+          </button>
+          <button type="button" class="tab category" data-panel="support">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3h.01"/></svg>
+            <span>Updates &amp; help<small>Version, bug reports and diagnostics</small></span>
+          </button>
+        </nav>
+        <small id="settingsVersion"></small>
+      </div>
 
-
-
-      <section class="panel is-active" data-panel="suite">
+      <section class="panel is-active" data-panel="feed">
+        <section class="setting-group" aria-label="Milady Maxxer display">
+          <div class="setting-group-header">
+            <h3>Milady Maxxer Display</h3>
+          </div>
+          <label class="field"><span>Display mode</span><select data-control="milady.mode"><option value="milady">Milady highlights</option><option value="debug">Debug details</option><option value="off">Off</option></select></label>
+          <label class="setting"><span><strong>Level badge</strong><small>Show each account's Milady Maxxer level badge.</small></span><input type="checkbox" data-control="milady.showLevelBadge"></label>
+          <label class="setting"><span><strong>Include users with beetles</strong><small>Treat users with beetle stats as Milady Maxxer candidates.</small></span><input type="checkbox" data-control="milady.includeRemiStatsBeetles"></label>
+          <label class="setting"><span><strong>Only Milady or beetle posts</strong><small>Hide timeline posts unless the author is detected as Milady or has RemiStats beetles.</small></span><input type="checkbox" data-control="milady.hideNonMiladyOrBeetlePosts"></label>
+          <label class="field"><span>Profile card style</span><select data-control="milady.cardTheme"><option value="full">All effects</option><option value="no-premium">Hide premium effects</option><option value="silver-only">Silver only</option><option value="off">Off</option></select></label>
+        </section>
+        <section class="setting-group" aria-label="Milady Maxxer handle lists">
+          <div class="setting-group-header">
+            <h3>Milady Account Lists</h3>
+          </div>
+          <label class="field tall"><span>Always-show usernames</span><textarea rows="4" placeholder="One username per line" data-control="milady.whitelistHandles"></textarea></label>
+          <label class="field tall"><span>Milady usernames</span><textarea rows="4" placeholder="One username per line" data-control="milady.miladyListHandles"></textarea></label>
+        </section>
+        <section class="resource-links" aria-label="External Milady Maxxer resources">
+          <a class="repo-link" href="https://github.com/remiliacorp/miladymaxxer" target="_blank" rel="noreferrer">Original Miladymaxxer repository</a>
+        </section>
+        <div class="app-groups" id="feedSettings"></div>
+        <section class="setting-group" aria-label="Feed filters">
+          <h3>Videos &amp; GIFs</h3>
+          <label class="setting"><span><strong>Hide all video posts</strong><small>Hide X posts containing videos, including videos in quoted posts and GIFs played as video.</small></span><input type="checkbox" data-control="feed.hideVideoPosts"></label>
+          <label class="setting"><span><strong>Hide GIFs from accounts you don’t follow</strong><small>Posts stay visible when X doesn’t show whether you follow the author.</small></span><input type="checkbox" data-control="feed.hideNonFollowedGifs"></label>
+          <label class="setting"><span><strong>Disable video and GIF autoplay</strong><small>Press play to watch videos and GIFs on X.</small></span><input type="checkbox" data-control="media.disableAutoplay"></label>
+        </section>
+      </section>
+      <section class="panel" data-panel="suite">
 <section class="onboarding-start" id="onboardingStart" aria-labelledby="onboardingTitle" hidden>
           <div class="onboarding-header">
             <div>
@@ -160,6 +216,8 @@
           <p class="message" id="performanceModeDetail"></p>
         </section>
 
+      </section>
+      <section class="panel" data-panel="support">
         <div class="update-status" id="updateStatus">
           <div class="update-header">
             <div class="update-heading">
@@ -202,11 +260,6 @@
           <summary>Extension status</summary>
           <div class="status-grid" id="statusGrid"></div>
         </details>
-        <section class="setting-group" aria-label="Feed filters">
-          <label class="setting"><span><strong>Hide all video posts</strong><small>Hide X posts containing videos, including videos in quoted posts and GIFs played as video.</small></span><input type="checkbox" data-control="feed.hideVideoPosts"></label>
-          <label class="setting"><span><strong>Hide GIF posts from accounts you do not follow</strong><small>Only hides posts with explicit non-followed author data. Followed accounts and unknown follow status stay visible. Disable to restore posts immediately.</small></span><input type="checkbox" data-control="feed.hideNonFollowedGifs"></label>
-          <label class="setting"><span><strong>Pause X videos and GIFs until you play them</strong><small>Stops autoplay on the timeline, threads, profiles, and search. Press play on any video or GIF to watch it. Disable to restore X autoplay.</small></span><input type="checkbox" data-control="media.disableAutoplay"></label>
-        </section>
         <section class="setting-group" id="troubleshootingSettings" aria-label="Privacy and diagnostics">
           <div class="setting-group-header">
             <h3>Troubleshooting</h3>
@@ -321,7 +374,8 @@
       </section>
 
       <section class="panel" data-panel="audio">
-<section class="setting-group audio-sounds" aria-label="Interaction sounds">
+<div class="app-groups" id="voiceSettings"></div>
+        <section class="setting-group audio-sounds" aria-label="Interaction sounds">
           <div class="setting-group-header"><h3>Sounds</h3><span class="audio-volume-caption">Volume</span></div>
           <section class="sound-category" aria-labelledby="interfaceSoundsTitle">
             <h4 id="interfaceSoundsTitle">milXdy interface</h4>
@@ -365,7 +419,7 @@
           <div class="read-aloud-options-body">
           <label class="setting"><span><strong>Automatic voice</strong><small>Choose a suitable installed voice automatically.</small></span><input type="checkbox" data-control="post-reading.autoVoice"></label>
           <label class="field"><span>Voice</span><select data-control="post-reading.voiceURI"><option value="">System default</option></select></label>
-          <label class="field"><span>Source</span><select data-control="post-reading.ttsEngine" data-binary-choice><option value="web-speech">Browser</option><option value="custom-http">Custom service</option></select></label>
+          <label class="field"><span>TTS engine</span><select data-control="post-reading.ttsEngine" data-binary-choice><option value="web-speech">Browser</option><option value="custom-http">Custom service</option></select></label>
           <label class="field"><span>Service URL</span><input type="url" placeholder="http://localhost:8787/speak" data-control="post-reading.customTtsEndpoint"></label>
           <label class="field"><span>Word highlighting</span><select data-control="post-reading.customTtsTimingMode"><option value="engine">Use voice-service timing</option><option value="off">No word highlighting</option></select><small>Use timings supplied by the voice service to highlight words as they are spoken.</small></label>
           </div>
@@ -413,15 +467,19 @@
 
       <section class="panel compact-options-panel" data-panel="remilia">
 <section class="settings-section" aria-labelledby="remiliaNetSettingsTitle">
-          <h3 id="remiliaNetSettingsTitle">RemiliaNET</h3>
+          <h3 id="remiliaNetSettingsTitle">Account features</h3>
         <section class="setting-group compact-options-group" aria-label="RemiNet badges">
           <div class="setting-group-header">
-            <h3>RemiStats</h3>
+            <h3>RemiStats badges</h3>
           </div>
           <label class="setting"><span><strong>Badges</strong><small>Display score badges from the RemiStats API.</small></span><input type="checkbox" data-control="remistats.enabled"></label>
           <label class="setting"><span><strong>Details</strong><small>Show RemiStats details on hover.</small></span><input type="checkbox" data-control="remistats.showTooltips"></label>
-          <label class="setting"><span><strong>Like→poke</strong><small>When you click X's Like button on a tweet, also poke that user on RemiliaNET.</small></span><input type="checkbox" data-control="remistats.likeAutoPoke"></label>
-          <label class="setting"><span><strong>Poke→like</strong><small>After a successful tweet poke, also click X's Like button for that tweet.</small></span><input type="checkbox" data-control="remistats.pokeAutoLike"></label>
+        </section>
+        <section class="setting-group" id="pokeSettings">
+          <label class="setting"><span><strong>Poke when I like a post</strong><small>When you click X's Like button on a tweet, also poke that user on RemiliaNET.</small></span><input type="checkbox" data-control="remistats.likeAutoPoke"></label>
+          <label class="setting"><span><strong>Like a post when I poke</strong><small>After a successful tweet poke, also click X's Like button for that tweet.</small></span><input type="checkbox" data-control="remistats.pokeAutoLike"></label>
+        </section>
+        <section class="setting-group" id="friendSettings">
           <label class="setting"><span><strong>Friend status</strong><small>On X profiles, show whether you are friends on RemiNet, with a link to add them on RemiliaNET. Separate from following on X. Visiting a profile sends its handle to the official Remilia API.</small></span><input type="checkbox" data-control="remistats.profileFriendState"></label>
           <label class="setting"><span><strong>Besties sidebar</strong><small>On X profiles, list up to five of their RemiNet top friends whose X accounts are confirmed by the official directory. Visiting a profile sends its handle to the official Remilia API.</small></span><input type="checkbox" data-control="remistats.profileBesties"></label>
           <label class="setting"><span><strong>Friend discovery</strong><small>Suggest RemiNet friends from rows you view on your own X Following and Followers lists. Kept only in this browser; matching handles are checked with the official Remilia API. Suggestions link to RemiliaNET and never send requests or change follows.</small></span><input type="checkbox" data-control="remistats.followDiscovery"></label>
@@ -450,6 +508,7 @@
           <div class="setting-group-header"><h3>Chat</h3></div>
           <label class="field"><span>Poke location</span><select data-control="reminetChat.pokePlacement"><option value="reactions">Reaction bar</option><option value="name">Beside name</option><option value="both">Both</option></select><small>Choose where the poke button appears beside Remilia Chat messages. Success and cooldown feedback appear in every selected location.</small></label>
         </section>
+        <div class="app-groups" id="socialSettings"></div>
         <section class="resource-links" aria-label="External RemiNet resources">
           <a class="repo-link" href="https://github.com/erc1337-Coffee/remistats_extension" target="_blank" rel="noreferrer" aria-label="Original RemiStats repository" title="Original RemiStats repository">RemiStats source</a>
           <a class="repo-link" href="https://www.remilia.net" target="_blank" rel="noreferrer" aria-label="Original Beetol Game page" title="Original Beetol Game page">Beetle game</a>
@@ -612,26 +671,7 @@
           <input id="visualImportFile" type="file" accept="application/json,.json" hidden>
           <input id="profilePackImportFile" type="file" accept="application/json,.json" hidden>
         </section>
-        <section class="setting-group" aria-label="Milady Maxxer display">
-          <div class="setting-group-header">
-            <h3>Milady Maxxer Display</h3>
-          </div>
-          <label class="field"><span>Display mode</span><select data-control="milady.mode"><option value="milady">Milady highlights</option><option value="debug">Debug details</option><option value="off">Off</option></select></label>
-          <label class="setting"><span><strong>Level badge</strong><small>Show each account's Milady Maxxer level badge.</small></span><input type="checkbox" data-control="milady.showLevelBadge"></label>
-          <label class="setting"><span><strong>Include users with beetles</strong><small>Treat users with beetle stats as Milady Maxxer candidates.</small></span><input type="checkbox" data-control="milady.includeRemiStatsBeetles"></label>
-          <label class="setting"><span><strong>Only Milady or beetle posts</strong><small>Hide timeline posts unless the author is detected as Milady or has RemiStats beetles.</small></span><input type="checkbox" data-control="milady.hideNonMiladyOrBeetlePosts"></label>
-          <label class="field"><span>Profile card style</span><select data-control="milady.cardTheme"><option value="full">All effects</option><option value="no-premium">Hide premium effects</option><option value="silver-only">Silver only</option><option value="off">Off</option></select></label>
-        </section>
-        <section class="setting-group" aria-label="Milady Maxxer handle lists">
-          <div class="setting-group-header">
-            <h3>Milady Account Lists</h3>
-          </div>
-          <label class="field tall"><span>Always-show usernames</span><textarea rows="4" placeholder="One username per line" data-control="milady.whitelistHandles"></textarea></label>
-          <label class="field tall"><span>Milady usernames</span><textarea rows="4" placeholder="One username per line" data-control="milady.miladyListHandles"></textarea></label>
-        </section>
-        <section class="resource-links" aria-label="External Milady Maxxer resources">
-          <a class="repo-link" href="https://github.com/remiliacorp/miladymaxxer" target="_blank" rel="noreferrer">Original Miladymaxxer repository</a>
-        </section>
+
       </section>
 
     </main>
