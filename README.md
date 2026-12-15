@@ -4,11 +4,39 @@
 
 # milXdy
 
-milXdy is a beta Manifest V3 browser extension for X/Twitter. It combines several Remilia-oriented tools into one unpacked-extension build, one settings popup, one content bootstrap, and one local install flow.
+milXdy is a browser extension for X/Twitter. Read posts and articles aloud, look up Remilia Wiki entries without leaving your feed, and turn a post into an image with Share Kit.
 
-This project is intended for GitHub beta distribution and local browser testing. It is not currently packaged through the Chrome Web Store or Firefox Add-ons.
+**[Download 0.2.5 · Reader Voice](https://github.com/bonklek/milXdy/releases/tag/v0.2.5)** · [Installation and updates](docs/getting-started/INSTALL_AND_UPDATE.md) · [User guide](docs/guides/README.md)
 
-[Download milXdy 0.2.5 for Chromium or Firefox](https://github.com/bonklek/milXdy/releases/tag/v0.2.5).
+## Inside 0.2.5
+
+Open **Appearance** to start with a preset, change fonts and colors, and preview a sample post before applying your changes.
+
+![Chromium 0.2.5 Appearance settings with the Balanced preset selected and a live preview](docs/releases/previews/0.2.5/visual-settings.png)
+
+In **Audio**, adjust reading speed and volume separately from interface sounds. You can enable playback buttons on posts and choose whether to skip ads.
+
+![Chromium 0.2.5 Audio settings with sound controls and Read Aloud playback options](docs/releases/previews/0.2.5/audio-settings.png)
+
+<details>
+<summary><strong>Preview the 0.2.6 beta · Social Tuning</strong></summary>
+
+The [0.2.6 beta branch](https://github.com/bonklek/milXdy/tree/codex/social-tuning-0.2.6) organizes settings by topic. Open **Feed & social** to find video and GIF controls, account display options, discovery settings and usage reminders. These changes are available as a [source build](#development). The stable download above still uses the 0.2.5 layout.
+
+![Chromium 0.2.6 beta showing the settings sidebar and Feed and social topics](docs/releases/previews/0.2.6-beta/feed-and-social.png)
+
+</details>
+
+## Quick Install
+
+Download the archive for your browser and extract it to a permanent folder. milXdy is distributed through GitHub.
+
+- **[Chrome, Brave or Edge](https://github.com/bonklek/milXdy/releases/download/v0.2.5/milXdy-0.2.5-chromium.zip)** — Open the browser’s extensions page (in Chrome, `chrome://extensions`), enable **Developer mode**, choose **Load unpacked** and select the extracted folder.
+- **[Firefox or Waterfox 140+](https://github.com/bonklek/milXdy/releases/download/v0.2.5/milXdy-0.2.5-firefox.zip)** — Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select the extracted `manifest.json`. Repeat after restarting the browser. Remilia Login is available on Chromium only.
+
+Refresh open X/Twitter tabs after installation. Choose Lite, Balanced or Full during setup.
+
+**Upgrading from 0.2.4 on Chromium?** [Check the extension ID first](docs/getting-started/INSTALL_AND_UPDATE.md#before-upgrading-chromium-from-024). If it matches, update the existing folder and reload. If it differs, follow the guide to export your appearance and performance settings before switching. The October experimental build also reports 0.2.5, so it requires a manual update.
 
 ## Features
 
@@ -22,41 +50,11 @@ This project is intended for GitHub beta distribution and local browser testing.
 - **RemiNet Connector**: RemiStats badges, score/beetle/poke icons, RemiliaNET pokes with sound, incoming poke indicators, optional RemiNet Chat, and tooltip/sound options.
 - **Remilia account connection**: explicit Remilia Login in the Chromium release, background-only credentials, and typed API-v1 access for supported account, stats, poke, Beetle, and chat features. Firefox remains keyless and fails closed for authenticated features. During the temporary dual-auth holdover, native Beetle actions use a separate RemiliaNET website sign-in; see [account access](docs/getting-started/REMILIA_ACCOUNT.md).
 - **Beetol Game**: official Beetle state/card reads plus clearly separated
-  temporary legacy game actions, using the shared Remilia account connection.
+  legacy Hunt, Claim and Craft actions that require a separate RemiliaNET website sign-in.
 - **Maxxer**: local avatar classification, Milady effects, tiered card themes, level badges, and legacy Miladymaxxer import.
 - **Miladychan Portal**: docked Miladychan board, thread, post, and media browsing with local watched threads, explicit `milXdy`-pseudonymous text-only posting, and native-site fallback.
 - **Music**: docked local music library, playlists, ISRC enrichment, QR import/export, and metadata-based local radio sessions.
 - **Health**: beta diagnostics and bug-report actions for GitHub or X.
-
-## Quick Install
-
-Download the browser-specific archive for the published version from [GitHub Releases](https://github.com/bonklek/milXdy/releases), unzip it, then load the folder from `chrome://extensions`.
-
-Lite, Balanced, and Full are setup choices inside milXdy, not separate install decisions.
-
-For release builds:
-
-1. Download the latest browser-specific release zip from [GitHub Releases](https://github.com/bonklek/milXdy/releases). Use `milXdy-<version>-chromium.zip` for Chrome, Brave, and Edge, or `milXdy-<version>-firefox.zip` for Firefox beta testing.
-2. Unzip it into a permanent folder.
-3. For Chrome, Brave, or Edge, open `chrome://extensions`.
-4. Enable **Developer mode**.
-5. Choose **Load unpacked** and select the unzipped extension folder.
-6. Refresh X/Twitter tabs.
-
-Firefox or Waterfox 140 or newer users should use the Firefox zip and follow the temporary add-on flow in [Install and update](docs/getting-started/INSTALL_AND_UPDATE.md#firefox-beta-install) and [Firefox QA](docs/contributors/FIREFOX_QA.md).
-
-For source builds, use Node.js 24 and npm 11 with the canonical npm lockfile:
-
-```powershell
-git clone https://github.com/bonklek/milXdy.git
-cd milXdy
-npm ci
-npm run build:profiles
-```
-
-Then load `dist/chromium` from `chrome://extensions`, or load `dist/firefox/manifest.json` from Firefox or Waterfox 140 or newer's temporary add-on screen.
-
-**Upgrading from 0.2.4?** [Check the extension ID before replacing any files](docs/getting-started/INSTALL_AND_UPDATE.md#before-upgrading-chromium-from-024). Chromium stores settings separately for different IDs. Keep your old installation until you have checked the new one.
 
 ## Documentation
 
@@ -99,11 +97,19 @@ Start with the general docs, or jump directly to the guide for the app or featur
 
 ## Development
 
-```powershell
+Use Node.js 24 and npm 11. For the beta, check out `codex/social-tuning-0.2.6` before installing dependencies.
+
+```sh
+git clone https://github.com/bonklek/milXdy.git
+cd milXdy
+# Optional beta build
+# git switch codex/social-tuning-0.2.6
 npm ci
 npm run typecheck
 npm run build:profiles
 ```
+
+Load `dist/chromium` or `dist/firefox/manifest.json` using the steps above. Reloading the extension clears its Remilia connection. Reconnect from milXdy when needed. The website session is separate.
 
 Release history is in [CHANGELOG.md](CHANGELOG.md).
 

@@ -68,11 +68,10 @@ and [the Remilia account guide](https://github.com/bonklek/milXdy/blob/v0.2.5/do
 
 ## Previews
 
-Captured from the application with sample content; no private conversations
-or connected account data are shown.
+**Appearance** lets you compare presets, adjust fonts and colors, and preview a sample post before applying changes.
 
-![Remilia settings](https://raw.githubusercontent.com/bonklek/milXdy/v0.2.5/docs/releases/previews/0.2.5/account.png)
+![Full-page Appearance settings in Chromium 0.2.5](https://raw.githubusercontent.com/bonklek/milXdy/main/docs/releases/previews/0.2.5/visual-settings.png)
 
-![Audio review](https://raw.githubusercontent.com/bonklek/milXdy/v0.2.5/docs/releases/previews/0.2.5/audio-review.png)
+**Audio** puts interface sounds alongside Read Aloud controls for playback speed, volume and skipping ads.
 
-![Share Kit](https://raw.githubusercontent.com/bonklek/milXdy/v0.2.5/docs/releases/previews/0.2.5/share-kit.png)
+![Audio and Read Aloud settings in Chromium 0.2.5](https://raw.githubusercontent.com/bonklek/milXdy/main/docs/releases/previews/0.2.5/audio-settings.png)
