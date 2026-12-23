@@ -60,3 +60,6 @@ export function createBuildPlanCases({ composer, builder, buildTmpRoot, failures
   }
   return { composeBuildPlan, runBuildPlanCase };
 }
+
+// Exercise the actual composer copy against a synthetic concurrent edit.
+await import("./verify-local-app-copy-integrity.mjs");

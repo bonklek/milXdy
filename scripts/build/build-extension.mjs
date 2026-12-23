@@ -1,4 +1,5 @@
 import { assetSourceDir } from "./asset-directories.mjs";
+import { copyVerifiedFile } from "./copy-verified-file.mjs";
 import { copyPopupAssets } from "./popup-assets.mjs";
 import { resolveCreationPlan, defaultBrowserOutputDir } from "./reviewed-creation-defaults.mjs";
 import { contentEntryPoints } from "./content-entry-points.mjs";
@@ -439,12 +440,8 @@ async function copyLocalPackageAssets() {
     if (!info.isFile()) throw new Error(`Local package file is not a regular file: ${item.packageId} ${item.from}`);
     const realFrom = await realpath(from);
     assertResolvedInside(realPackageRoot, realFrom, `Local package source escapes package root: ${item.packageId} ${item.from}`);
-    const actualSha256 = await sha256File(realFrom);
-    if (actualSha256 !== item.sha256) {
-      throw new Error(`Local package file hash mismatch: ${item.packageId} ${item.from}`);
-    }
-    await mkdir(dirname(to), { recursive: true });
-    await copyFile(realFrom, to);
+    await copyVerifiedFile(realFrom, to, item.sha256,
+      `Local package file hash mismatch: ${item.packageId} ${item.from}`);
   }
   await writeFile(`${outDir}/local-app-composition.json`, `${JSON.stringify({
     schemaVersion: localAppPlan.schemaVersion,
@@ -504,10 +501,6 @@ function assertResolvedInside(root, candidate, message) {
   const relativePath = relative(root, candidate);
   if (relativePath === "" || (!relativePath.startsWith("..") && !isAbsolute(relativePath))) return;
   throw new Error(message);
-}
-
-async function sha256File(filePath) {
-  return createHash("sha256").update(await readFile(filePath)).digest("hex");
 }
 
 await buildOrWatch({

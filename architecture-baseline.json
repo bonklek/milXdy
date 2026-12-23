@@ -8,8 +8,8 @@
     "functionHard": 80
   },
   "oversizedFiles": {
-    "scripts/build/build-extension.mjs": 549,
-    "scripts/packages/compose-local-app-packages.mjs": 2003,
+    "scripts/build/build-extension.mjs": 543,
+    "scripts/packages/compose-local-app-packages.mjs": 2001,
     "scripts/packages/verify-local-app-trust-gates.mjs": 1082,
     "scripts/verify/app-sdk-compliance.mjs": 639,
     "src/apps/beetol/content.js": 847,
@@ -110,7 +110,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2003
+      "maximumLogicalLines": 2001
     },
     {
       "id": "existing-emergency-scripts-packages-verify-local-app-trust-gates-mjs",
