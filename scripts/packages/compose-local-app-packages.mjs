@@ -1,4 +1,5 @@
 import { verifyReplyAction } from "./reply-send-consent-validation.mjs";
+import { compositionFingerprintFor } from "./composition-fingerprint.mjs";
 import { matchesReviewedSourceRoot } from "./reviewed-source-root.mjs";
 import { scanPayloadText, isNonAcknowledgeableSensitiveFinding } from "./local-app-payload-scanner.mjs";
 import { verifyBackgroundCapabilities } from "./local-app-capability-validation.mjs";
@@ -556,22 +557,12 @@ function buildGeneratedPlan(records) {
     addedHostPermissions: unique(records.flatMap((record) => record.permissions.addedHosts)).sort(),
     optional_permissions: unique(records.flatMap((record) => record.permissions.optional)).sort(),
   };
-  const buildFingerprint = records.map((record) => ({
-    id: record.id,
-    version: record.manifest.version,
-    packageSha256: record.packageSha256,
-    // Folder package hashes cover payload files, not manifest-only runtime
-    // configuration such as enablement, permissions, and storage declarations.
-    manifestSha256: record.manifestSha256,
-  })).sort((a, b) => a.id.localeCompare(b.id));
-  const compositionFingerprint = createHash("sha256")
-    .update(JSON.stringify({
-      extensionVersion: packageJson.extensionVersion || packageJson.version,
-      sdkVersion: currentSdkVersion,
-      target: "chromium",
-      packages: buildFingerprint,
-    }))
-    .digest("hex");
+  const compositionFingerprint = compositionFingerprintFor({
+    extensionVersion: packageJson.extensionVersion || packageJson.version,
+    sdkVersion: currentSdkVersion,
+    target: "chromium",
+    records,
+  });
   const buildId = requestedBuildId ?? compositionFingerprint.slice(0, 24);
   const buildPlan = {
     schemaVersion: 1,

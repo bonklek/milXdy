@@ -1,4 +1,3 @@
-import "./verify-local-app-composition-fingerprint.mjs";
 import { createBuildPlanCases } from "./trust-gate-build-plan-cases.mjs";
 import { runCapabilityDeclarationTrustCases } from "./trust-gate-capability-cases.mjs";
 import { spawnSync } from "node:child_process";

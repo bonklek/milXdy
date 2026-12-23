@@ -9,7 +9,7 @@
   },
   "oversizedFiles": {
     "scripts/build/build-extension.mjs": 549,
-    "scripts/packages/compose-local-app-packages.mjs": 2003,
+    "scripts/packages/compose-local-app-packages.mjs": 1997,
     "scripts/packages/verify-local-app-trust-gates.mjs": 1082,
     "scripts/verify/app-sdk-compliance.mjs": 639,
     "src/apps/beetol/content.js": 847,
@@ -34,7 +34,7 @@
   },
   "oversizedFunctions": {
     "scripts/packages/compose-local-app-packages.mjs:analyzePackage#1": 106,
-    "scripts/packages/compose-local-app-packages.mjs:buildGeneratedPlan#1": 117,
+    "scripts/packages/compose-local-app-packages.mjs:buildGeneratedPlan#1": 110,
     "scripts/packages/compose-local-app-packages.mjs:evaluatePackageTrust#1": 104,
     "scripts/packages/compose-local-app-packages.mjs:composeLocalPackages#1": 98,
     "scripts/qa/runtime/qa-popup.js:<anonymous@1>#1": 87,
@@ -110,7 +110,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2003
+      "maximumLogicalLines": 1997
     },
     {
       "id": "existing-emergency-scripts-packages-verify-local-app-trust-gates-mjs",
