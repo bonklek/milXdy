@@ -190,6 +190,6 @@ error envelopes are compatibility contracts. Package updates must not silently
 orphan secrets, local paths, caches, or user data.
 
 `compositionFingerprint` identifies the extension version, SDK version, build
-target, and exact sorted package ID/version/hash tuples.
+target, and exact sorted package ID/version/package-hash/manifest-hash tuples.
 `buildInstanceId` identifies one successful managed build and supports Chrome
 reload detection.

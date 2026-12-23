@@ -137,4 +137,4 @@ build. On restart it restores an interrupted backup automatically. A failed
 Prepare or Apply preserves the last-known-good `dist/chromium-local-apps/`;
 reload that same unpacked-extension card rather than loading a second extension.
 
-`buildInstanceId` changes for every successful rebuild so Apps & Features can detect a pending Chrome reload. `compositionFingerprint` is deterministic for the SDK version and exact sorted package IDs, versions, and package hashes, so two equivalent package selections can be compared independently of rebuild time.
+`buildInstanceId` changes for every successful rebuild so Apps & Features can detect a pending Chrome reload. `compositionFingerprint` is deterministic for the SDK version and exact sorted package IDs, versions, package hashes, and manifest hashes, so two equivalent package selections can be compared independently of rebuild time.
