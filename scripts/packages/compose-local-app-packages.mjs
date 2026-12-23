@@ -1,3 +1,4 @@
+import { validateZipPackageEntries } from "./local-app-zip-validation.mjs";
 import { verifyReplyAction } from "./reply-send-consent-validation.mjs";
 import { matchesReviewedSourceRoot } from "./reviewed-source-root.mjs";
 import { scanPayloadText, isNonAcknowledgeableSensitiveFinding } from "./local-app-payload-scanner.mjs";
@@ -1796,15 +1797,6 @@ function isSafeRelativePath(value) {
   return normalized === value.replaceAll("/", path.sep) && !normalized.startsWith("..") && !normalized.split(path.sep).includes("..");
 }
 
-function isSafeArchivePath(value) {
-  if (typeof value !== "string" || value.length === 0) return false;
-  if (value.includes("\\") || value.includes("\0")) return false;
-  if (/[\x00-\x1f\x7f]/.test(value)) return false;
-  if (value.startsWith("/") || value.startsWith("./") || /^[A-Za-z]:/.test(value)) return false;
-  const normalized = path.posix.normalize(value);
-  return normalized === value && !normalized.startsWith("../") && normalized !== ".." && !normalized.split("/").includes("..");
-}
-
 function isSafePackageId(value) {
   return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(value);
 }
@@ -1985,24 +1977,6 @@ function sha256Files(root, files) {
 
 function sha256Buffer(buffer) {
   return createHash("sha256").update(buffer).digest("hex");
-}
-
-function validateZipPackageEntries(archive, entries) {
-  if (entries.length === 0) throw new Error("zip archive is empty");
-  if (entries.length > 2000) throw new Error(`zip archive has too many files: ${entries.length}`);
-  const manifests = entries.map((entry) => entry.fileName).filter((name) => name === "milxdy.app.json" || name.endsWith("/milxdy.app.json"));
-  if (!manifests.includes("milxdy.app.json")) throw new Error("zip package must contain milxdy.app.json at the archive root");
-  if (manifests.length > 1) throw new Error(`zip package must contain exactly one manifest, found: ${manifests.join(", ")}`);
-  for (const entry of entries) {
-    if (!isSafeArchivePath(entry.fileName)) throw new Error(`zip entry has unsafe path: ${entry.fileName}`);
-    if (entry.encrypted) throw new Error(`zip entry is encrypted and cannot be inspected safely: ${entry.fileName}`);
-    if (entry.compressionMethod !== 0 && entry.compressionMethod !== 8) {
-      throw new Error(`zip entry uses unsupported compression method ${entry.compressionMethod}: ${entry.fileName}`);
-    }
-    if (entry.uncompressedSize > 25 * 1024 * 1024) throw new Error(`zip entry is too large: ${entry.fileName}`);
-  }
-  const totalUncompressed = entries.reduce((sum, entry) => sum + entry.uncompressedSize, 0);
-  if (totalUncompressed > 100 * 1024 * 1024) throw new Error(`${archive}: zip package is too large after extraction`);
 }
 
 function readZipEntryBuffer(zip, entry) {
