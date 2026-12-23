@@ -560,6 +560,9 @@ function buildGeneratedPlan(records) {
     id: record.id,
     version: record.manifest.version,
     packageSha256: record.packageSha256,
+    // Folder package hashes cover payload files, not manifest-only runtime
+    // configuration such as enablement, permissions, and storage declarations.
+    manifestSha256: record.manifestSha256,
   })).sort((a, b) => a.id.localeCompare(b.id));
   const compositionFingerprint = createHash("sha256")
     .update(JSON.stringify({
