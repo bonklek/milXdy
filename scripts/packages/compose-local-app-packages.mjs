@@ -3,7 +3,8 @@ import { matchesReviewedSourceRoot } from "./reviewed-source-root.mjs";
 import { scanPayloadText, isNonAcknowledgeableSensitiveFinding } from "./local-app-payload-scanner.mjs";
 import { verifyBackgroundCapabilities } from "./local-app-capability-validation.mjs";
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
-import { copyFile, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { copyVerifiedFile } from "../build/copy-verified-file.mjs";
 import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
@@ -264,11 +265,8 @@ async function stageExternalPackageSources(records) {
       const expectedHash = relativePath === "milxdy.app.json"
         ? record.manifestSha256
         : record.files.find((file) => file.source === relativePath)?.sha256;
-      if (!expectedHash || sha256File(sourcePath) !== expectedHash) {
-        throw new Error(`${record.id}: validated package file changed before staging: ${relativePath}`);
-      }
-      await mkdir(path.dirname(targetPath), { recursive: true });
-      await copyFile(sourcePath, targetPath);
+      await copyVerifiedFile(sourcePath, targetPath, expectedHash,
+        `${record.id}: validated package file changed before staging: ${relativePath}`);
     }
     record.compositionRoot = normalizeWorkspaceRelativePath(stageRoot);
     record.compositionSourceType = "staged-external";
