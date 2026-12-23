@@ -9,8 +9,8 @@
   },
   "oversizedFiles": {
     "scripts/build/build-extension.mjs": 549,
-    "scripts/packages/compose-local-app-packages.mjs": 2003,
-    "scripts/packages/verify-local-app-trust-gates.mjs": 1082,
+    "scripts/packages/compose-local-app-packages.mjs": 1979,
+    "scripts/packages/verify-local-app-trust-gates.mjs": 1080,
     "scripts/verify/app-sdk-compliance.mjs": 639,
     "src/apps/beetol/content.js": 847,
     "src/apps/milady-maxxer/content.ts": 1944,
@@ -110,7 +110,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2003
+      "maximumLogicalLines": 1979
     },
     {
       "id": "existing-emergency-scripts-packages-verify-local-app-trust-gates-mjs",
@@ -121,7 +121,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 1082
+      "maximumLogicalLines": 1080
     },
     {
       "id": "existing-emergency-src-apps-beetol-content-js",

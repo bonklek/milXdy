@@ -1,3 +1,4 @@
+import { runZipNamespaceCases } from "./trust-gate-zip-cases.mjs";
 import { createBuildPlanCases } from "./trust-gate-build-plan-cases.mjs";
 import { runCapabilityDeclarationTrustCases } from "./trust-gate-capability-cases.mjs";
 import { spawnSync } from "node:child_process";
@@ -952,10 +953,7 @@ try {
   await runBuildPlanCase("tampered web-accessible resource is rejected", validPlan, (plan) => {
     plan.webAccessibleAssets[0].resources.push("local-apps/tweetPng/injected.js");
   }, 1, "web-accessible resource is outside the composer copy map");
-  assertStaticCoverage(
-    "zip inflated length is checked after decompression",
-    "inflated.byteLength !== entry.uncompressedSize",
-  );
+  await runZipNamespaceCases({ tmpRoot, runCase, assertStaticCoverage });
   assertStaticCoverage(
     "local package storage keys are compared against the built-in registry",
     "builtInRegistryStorageKeys(registryApps)",
