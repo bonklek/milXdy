@@ -39,17 +39,7 @@ export async function checkForUpdate(): Promise<UpdateStatus> {
   const checkedAt = Date.now();
 
   try {
-    const response = await fetch(GITHUB_RELEASES_API_URL, {
-      cache: "no-store",
-      credentials: "omit",
-      headers: { Accept: "application/vnd.github+json" },
-    });
-
-    if (!response.ok) {
-      throw new Error(`GitHub returned HTTP ${response.status}`);
-    }
-
-    const releases = await response.json() as GitHubRelease[];
+    const releases = await fetchReleases();
     if (!Array.isArray(releases)) {
       throw new Error("GitHub returned an unexpected releases response");
     }
@@ -94,6 +84,35 @@ export async function checkForUpdate(): Promise<UpdateStatus> {
       updateAvailable: false,
       error: error instanceof Error ? error.message : String(error),
     };
+  }
+}
+
+const UPDATE_CHECK_TIMEOUT_MS = 15_000;
+
+async function fetchReleases(): Promise<GitHubRelease[]> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error("GitHub update check timed out");
+      reject(error);
+      controller.abort(error);
+    }, UPDATE_CHECK_TIMEOUT_MS);
+  });
+  try {
+    const request = fetch(GITHUB_RELEASES_API_URL, {
+      cache: "no-store",
+      credentials: "omit",
+      headers: { Accept: "application/vnd.github+json" },
+      signal: controller.signal,
+    }).then(async (response) => {
+      if (!response.ok) throw new Error(`GitHub returned HTTP ${response.status}`);
+      return await response.json() as GitHubRelease[];
+    });
+    // The same deadline covers both response headers and body parsing.
+    return await Promise.race([request, deadline]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
