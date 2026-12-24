@@ -16,6 +16,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -52,6 +53,44 @@ describe("compareVersions", () => {
 });
 
 describe("checkForUpdate", () => {
+  it("bounds a response that never completes its JSON body", async () => {
+    vi.useFakeTimers();
+    let signal: AbortSignal | null | undefined;
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+      signal = init?.signal;
+      return { ok: true, json: () => new Promise<unknown>(() => undefined) };
+    }));
+    let status: Awaited<ReturnType<typeof checkForUpdate>> | undefined;
+    void checkForUpdate().then((result) => { status = result; });
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(status).toMatchObject({ updateAvailable: false, error: "GitHub update check timed out" });
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("bounds a fetch that never returns headers", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<unknown>(() => undefined)));
+    let status: Awaited<ReturnType<typeof checkForUpdate>> | undefined;
+    void checkForUpdate().then((result) => { status = result; });
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(status).toMatchObject({ updateAvailable: false, error: "GitHub update check timed out" });
+  });
+  it("clears the deadline after a successful update check", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => ({
+      ok: true,
+      json: async () => [releaseWithAssets("v0.2.2", [
+        asset("milXdy-0.2.2-chromium.zip", "https://example.test/milXdy-0.2.2-chromium.zip"),
+      ])],
+      signal: init?.signal,
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const status = await checkForUpdate();
+    expect(status).toMatchObject({ updateAvailable: true, matchedExpectedAsset: true });
+    expect(vi.getTimerCount()).toBe(0);
+    expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(false);
+  });
+
   it("does not expose a Firefox zip as the Chromium direct download when the Chromium asset is missing", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({
       ok: true,
