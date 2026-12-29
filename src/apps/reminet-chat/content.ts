@@ -34,8 +34,11 @@ import {
 import type { RemiliaApiChatMessage, RemiliaApiChatPage, RemiliaApiError, RemiliaApiResult } from "../../platform/auth/remilia-api";
 import {
   SHOCKED_REACTION,
-  legacyMessageId,
+  applyOfficialReaction,
+  clearSyncedReactionStates,
+  isOfficialMessageIdString,
   messageIdOrNull,
+  reactionButtonStatus,
   normalizeChatMessage,
   normalizeMedia,
   normalizeReactionEmoji,
@@ -49,7 +52,6 @@ import {
   type ReplyReference,
 } from "./chat-model";
 import {
-  LEGACY_CHAT_ID,
   LEGACY_SOCKET_IDLE_TIMEOUT_MS,
   parseLegacyMediaUploadOutcome,
   parseLegacySocketBridgeEvent,
@@ -1172,7 +1174,9 @@ function ingestOfficialChatPage(page: RemiliaApiChatPage): void {
 
 function ingestOfficialChatMessage(message: RemiliaApiChatMessage): void {
   const normalized = normalizeChatMessage(message.id, officialChatMessageRecord(message));
-  if (normalized) upsertMessage(normalized);
+  if (!normalized) return;
+  clearSyncedReactionStates(normalized, currentUserReactionStates, reactionFeedback, reactionStateKey);
+  upsertMessage(normalized);
 }
 
 function handleOfficialChatFailure(error: RemiliaApiError, kind: ChatRestFailureKind): void {
@@ -2202,15 +2206,9 @@ function renderReactionCounts(message: ApiMessage): string {
 }
 
 function renderReactionButton(message: ApiMessage, emoji: string, count: number, showCount: boolean): string {
-  const feedback = reactionFeedback.get(`${message.id}:${emoji}`);
-  const unavailable = state.socketState !== "open" || typeof legacyMessageId(message.id) !== "number";
-  const status = unavailable ? "unavailable" : feedback || "ready";
-  const label = unavailable ? (state.socketState !== "open"
-    ? "Reactions unavailable: the RemiliaNET chat bridge is not connected."
-    : "Reactions unavailable for this message.")
-    : status === "error" ? "Reaction failed. Click to try again."
-    : status === "pending" ? "Sending reaction…" : reactionTooltip(message, emoji, count);
-  return `<button type="button" data-active="${String(currentUserReacted(message, emoji))}" data-reaction-state="${status}" data-chat-action="react" data-message-id="${escapeHtml(message.id)}" data-emoji="${escapeHtml(emoji)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(`${emoji}: ${label}`)}" aria-pressed="${String(currentUserReacted(message, emoji))}" ${unavailable || status === "pending" ? "disabled" : ""}>${emoji}${showCount ? ` ${count}` : ""}${status === "error" ? '<span aria-hidden="true"> !</span>' : status === "pending" ? '<span aria-hidden="true"> …</span>' : ""}</button>`;
+  const { unavailable, status, label } = reactionButtonStatus(Boolean(chatRestController), message.id, reactionFeedback.get(`${message.id}:${emoji}`), reactionTooltip(message, emoji, count));
+  const active = String(currentUserReacted(message, emoji));
+  return `<button type="button" data-active="${active}" data-reaction-state="${status}" data-chat-action="react" data-message-id="${escapeHtml(message.id)}" data-emoji="${escapeHtml(emoji)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(`${emoji}: ${label}`)}" aria-pressed="${active}" ${unavailable || status === "pending" ? "disabled" : ""}>${emoji}${showCount ? ` ${count}` : ""}${status === "error" ? '<span aria-hidden="true"> !</span>' : status === "pending" ? '<span aria-hidden="true"> …</span>' : ""}</button>`;
 }
 
 function reactionCounts(message: ApiMessage): Map<string, number> {
@@ -2227,7 +2225,7 @@ function currentUserReacted(message: ApiMessage, emoji: string): boolean {
   const normalized = normalizeReactionEmoji(emoji);
   const remembered = currentUserReactionStates.get(reactionStateKey(message.id, normalized));
   if (remembered !== undefined) return remembered;
-  return (message.reactions || []).some((reaction) => normalizeReactionEmoji(reaction.emoji) === normalized && reactionBelongsToCurrentUser(reaction));
+  return (message.reactions || []).some((reaction) => normalizeReactionEmoji(reaction.emoji) === normalized && (reaction.isReacted === true || reaction.is_reacted === true || reactionBelongsToCurrentUser(reaction)));
 }
 
 function reactionStateKey(messageId: MessageId, emoji: string): string {
@@ -2356,8 +2354,8 @@ function reactToMessage(messageId: MessageId, emoji: string, control?: HTMLEleme
   if (!normalizedEmoji) return;
   const key = `${messageId}:${normalizedEmoji}`;
   if (reactionFeedback.get(key) === "pending") return;
-  const numericMessageId = legacyMessageId(messageId);
-  if (state.socketState !== "open" || typeof numericMessageId !== "number") {
+  const controller = chatRestController;
+  if (!controller || !isOfficialMessageIdString(messageId)) {
     reactionFeedback.set(key, "error");
     render();
     return;
@@ -2365,33 +2363,33 @@ function reactToMessage(messageId: MessageId, emoji: string, control?: HTMLEleme
   const message = state.messages.find((item) => item.id === messageId);
   const previouslyReacted = Boolean(message && currentUserReacted(message, normalizedEmoji));
   const nextReacted = !previouslyReacted;
-  const type = nextReacted ? "react" : "unreact";
   const stateKey = reactionStateKey(messageId, normalizedEmoji);
   currentUserReactionStates.set(stateKey, nextReacted);
   syncReactionControls(messageId, normalizedEmoji, nextReacted);
   animateReactionInteraction(control);
   reactionFeedback.set(key, "pending");
   render();
-  void dispatchLegacyMutation({
-    type,
-    payload: { chat_id: LEGACY_CHAT_ID, message_id: numericMessageId, emoji: normalizedEmoji },
-  }).then((result) => {
-    if (!lifecycleActive()) return;
-    if (!result.ok && currentUserReactionStates.get(stateKey) === nextReacted) {
+  const rollback = (): void => {
+    if (currentUserReactionStates.get(stateKey) === nextReacted) {
       currentUserReactionStates.set(stateKey, previouslyReacted);
       syncReactionControls(messageId, normalizedEmoji, previouslyReacted);
     }
-    if (result.ok) {
-      reactionFeedback.delete(key);
-      if (type === "react") playChatSound("react");
-    } else reactionFeedback.set(key, "error");
-    render();
-  }).catch(() => {
-    if (!lifecycleActive()) return;
-    if (currentUserReactionStates.get(stateKey) === nextReacted) currentUserReactionStates.set(stateKey, previouslyReacted);
     reactionFeedback.set(key, "error");
     render();
-  });
+  };
+  void controller.setReaction(messageId, normalizedEmoji, nextReacted).then((result) => {
+    if (!lifecycleActive()) return;
+    if (!result.ok) rollback();
+    else {
+      const confirmedReacted = typeof result.data.is_reacted === "boolean" ? result.data.is_reacted : nextReacted;
+      const target = state.messages.find((item) => item.id === messageId);
+      currentUserReactionStates.set(stateKey, confirmedReacted);
+      if (target) target.reactions = applyOfficialReaction(target.reactions, normalizedEmoji, confirmedReacted, result.data.count);
+      reactionFeedback.delete(key);
+      if (confirmedReacted) playChatSound("react");
+      render();
+    }
+  }).catch(() => { if (lifecycleActive()) rollback(); });
 }
 
 function syncReactionControls(messageId: MessageId, emoji: string, reacted: boolean): void {

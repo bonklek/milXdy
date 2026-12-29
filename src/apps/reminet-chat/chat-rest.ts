@@ -1,6 +1,7 @@
 import type {
   RemiliaApiChatMessage,
   RemiliaApiChatPage,
+  RemiliaApiChatReactionResult,
   RemiliaApiError,
   RemiliaApiFailure,
   RemiliaApiResult,
@@ -25,14 +26,15 @@ export type ChatRestReconciliationReason =
   | "realtime-hint"
   | "realtime-gap"
   | "realtime-invalid"
-  | "post";
+  | "post"
+  | "reaction";
 
 export type ChatRestPageDelivery = {
   page: RemiliaApiChatPage;
   reason: ChatRestReconciliationReason | "older";
 };
 
-export type ChatRestCapabilityOperation = "listGlobalChatMessages" | "postGlobalChatMessage";
+export type ChatRestCapabilityOperation = "listGlobalChatMessages" | "postGlobalChatMessage" | "setGlobalChatReaction";
 
 export type ChatRestCapabilityInvoker = <Operation extends ChatRestCapabilityOperation>(
   operation: Operation,
@@ -173,7 +175,21 @@ export class ChatRestController {
     return Math.max(this.lastPostAttemptAt + CHAT_REST_POST_INTERVAL_MS, this.serverPostGateUntil);
   }
 
-  private recordFailureSource(operation: "post" | "list", value: unknown): void {
+  setReaction(messageId: string, emoji: string, isReacted: boolean): Promise<RemiliaApiResult<RemiliaApiChatReactionResult>> {
+    const validation = validateChatRestReaction(messageId, emoji, isReacted);
+    if (validation) return Promise.resolve(validation);
+    return this.invokeCapability("setGlobalChatReaction", { messageId, emoji, isReacted })
+      .then((value) => { this.recordFailureSource("reaction", value); return normalizeReactionResult(value); })
+      .catch(() => localFailure("network", "network_error", 0))
+      .then((result) => {
+        this.recordResult("reaction", result);
+        if (result.ok) void this.requestReconciliation("reaction");
+        else this.onFailure(result.error, classifyChatRestFailure(result.error));
+        return result;
+      });
+  }
+
+  private recordFailureSource(operation: "post" | "list" | "reaction", value: unknown): void {
     if (!isRecord(value) || value.ok !== false || !isRecord(value.error)) return;
     const broker = value.error.category === "broker" && normalizedBrokerFailure(value.error.code);
     this.recordDiagnostic("request-failure-source", {
@@ -270,10 +286,11 @@ export class ChatRestController {
   }
 
   private recordResult(reason: ChatRestReconciliationReason | "older", result: RemiliaApiResult<unknown>): void {
+    const operation = reason === "post" ? "post" : reason === "reaction" ? "reaction" : "list";
     this.recordDiagnostic("official-rest", result.ok
-      ? { operation: reason === "post" ? "post" : "list", reason, ok: true, status: result.status }
+      ? { operation, reason, ok: true, status: result.status }
       : {
-          operation: reason === "post" ? "post" : "list",
+          operation,
           reason,
           ok: false,
           status: result.error.status,
@@ -288,6 +305,11 @@ export function validateChatRestPost(text: string, replyToId?: string): RemiliaA
   if (!text || bytes > CHAT_REST_MESSAGE_LIMIT_BYTES) return localFailure("request", "invalid_request", 400);
   if (replyToId !== undefined && !isOfficialMessageId(replyToId)) return localFailure("request", "invalid_request", 400);
   return null;
+}
+
+export function validateChatRestReaction(messageId: string, emoji: string, isReacted: boolean): RemiliaApiFailure | null {
+  const valid = isOfficialMessageId(messageId) && typeof emoji === "string" && emoji.length >= 1 && emoji.length <= 32 && !/[\x00-\x1f\x7f-\x9f]/.test(emoji) && typeof isReacted === "boolean";
+  return valid ? null : localFailure("request", "invalid_request", 400);
 }
 
 export function chatRestUtf8Bytes(text: string): number {
@@ -318,33 +340,32 @@ export function mergeOfficialChatMessages(
 }
 
 export function normalizeOfficialChatMessage(message: RemiliaApiChatMessage): NormalizedOfficialChatMessage {
-  const reactionCounts = new Map<string, number>();
+  const reactionEntries = new Map<string, { count: number; is_reacted?: boolean }>();
   for (const reaction of message.reactions ?? []) {
     const emoji = typeof reaction?.emoji === "string" ? reaction.emoji.trim() : "";
     const count = Number.isSafeInteger(reaction?.count) && reaction.count > 0 ? reaction.count : 0;
     if (!emoji || !count) continue;
-    reactionCounts.set(emoji, (reactionCounts.get(emoji) ?? 0) + count);
+    const prev = reactionEntries.get(emoji);
+    const isReacted = reaction.is_reacted === true || prev?.is_reacted === true ? true : reaction.is_reacted === false && prev?.is_reacted === undefined ? false : prev?.is_reacted;
+    reactionEntries.set(emoji, { count: (prev?.count ?? 0) + count, ...(isReacted === undefined ? {} : { is_reacted: isReacted }) });
   }
   const media = (message.media ?? []).flatMap((item) => {
     if (!item || typeof item.kind !== "string" || typeof item.url !== "string") return [];
+    const width = finitePositiveNumber(item.width);
+    const height = finitePositiveNumber(item.height);
     return [{
-      kind: item.kind,
-      url: item.url,
+      kind: item.kind, url: item.url,
       ...(typeof item.thumbnail_url === "string" ? { thumbnail_url: item.thumbnail_url } : {}),
-      ...(finitePositiveNumber(item.width) === undefined ? {} : { width: finitePositiveNumber(item.width) }),
-      ...(finitePositiveNumber(item.height) === undefined ? {} : { height: finitePositiveNumber(item.height) }),
+      ...(width === undefined ? {} : { width }), ...(height === undefined ? {} : { height }),
       ...(typeof item.is_animated === "boolean" ? { is_animated: item.is_animated } : {}),
     }];
   });
   return {
-    id: message.id,
-    author: { ...message.author },
-    text: message.text,
-    createdAt: message.created_at,
+    id: message.id, author: { ...message.author }, text: message.text, createdAt: message.created_at,
     ...(message.edited_at === undefined ? {} : { editedAt: message.edited_at }),
     ...(message.reply_to_id === undefined ? {} : { replyToId: message.reply_to_id }),
     media,
-    reactions: [...reactionCounts].map(([emoji, count]) => ({ emoji, count })),
+    reactions: [...reactionEntries].map(([emoji, e]) => ({ emoji, count: e.count, ...(e.is_reacted === undefined ? {} : { is_reacted: e.is_reacted }) })),
   };
 }
 
@@ -369,6 +390,18 @@ function normalizeMessageResult(value: unknown): RemiliaApiResult<RemiliaApiChat
   if (!value.ok) return normalizeFailure(value);
   if (!isChatMessage(value.data)) return localFailure("invalid_response", "invalid_response", 0);
   return { ok: true, data: value.data, status: finiteNumber(value.status, 200) };
+}
+
+function normalizeReactionResult(value: unknown): RemiliaApiResult<RemiliaApiChatReactionResult> {
+  if (!isRecord(value) || typeof value.ok !== "boolean") return localFailure("invalid_response", "invalid_response", 0);
+  if (!value.ok) return normalizeFailure(value);
+  const d = value.data;
+  const valid = isRecord(d)
+    && (d.count === undefined || (typeof d.count === "number" && Number.isSafeInteger(d.count) && d.count >= 0))
+    && (d.is_reacted === undefined || typeof d.is_reacted === "boolean")
+    && (d.emoji === undefined || (typeof d.emoji === "string" && d.emoji.length > 0))
+    && (d.message_id === undefined || isOfficialMessageId(d.message_id));
+  return valid ? { ok: true, data: d as RemiliaApiChatReactionResult, status: finiteNumber(value.status, 200) } : localFailure("invalid_response", "invalid_response", 0);
 }
 
 function normalizeFailure(value: Record<string, unknown>): RemiliaApiFailure {

@@ -24,6 +24,7 @@ export type RemiliaCapabilityClient = {
   pokeUser(handle: string): Promise<unknown>;
   listGlobalChatMessages(options?: { limit?: number; before?: string }): Promise<unknown>;
   postGlobalChatMessage(text: string, replyToId?: string): Promise<unknown>;
+  setGlobalChatReaction(messageId: string, emoji: string, isReacted: boolean): Promise<unknown>;
   resolveDirectory(identifiers: readonly RemiliaDirectoryIdentifier[]): Promise<unknown>;
   listDirectoryUsers(options?: { limit?: number; cursor?: string }): Promise<unknown>;
 };
@@ -188,6 +189,7 @@ async function dispatchCapabilityOperation(
     case "pokeUser": return client.pokeUser(params.handle as string);
     case "listGlobalChatMessages": return client.listGlobalChatMessages({ limit: params.limit as number | undefined, before: params.before as string | undefined });
     case "postGlobalChatMessage": return client.postGlobalChatMessage(params.text as string, params.replyToId as string | undefined);
+    case "setGlobalChatReaction": return client.setGlobalChatReaction(params.messageId as string, params.emoji as string, params.isReacted as boolean);
     case "resolveDirectory": return client.resolveDirectory(params.identifiers as RemiliaDirectoryIdentifier[]);
     case "listDirectoryUsers": return client.listDirectoryUsers({ limit: params.limit as number | undefined, cursor: params.cursor as string | undefined });
   }
@@ -205,6 +207,10 @@ function validOperationParams(operation: RemiliaCapabilityOperation, value: unkn
     case "pokeUser": return hasOnlyKeys(value, ["handle"]) && boundedString(value.handle, 1, 128);
     case "listGlobalChatMessages": return hasOnlyKeys(value, ["limit", "before"]) && optionalInteger(value.limit, 1, 100) && optionalBoundedString(value.before, 256);
     case "postGlobalChatMessage": return hasOnlyKeys(value, ["text", "replyToId"]) && boundedUtf8(value.text, 1, 8192) && optionalBoundedString(value.replyToId, 256);
+    case "setGlobalChatReaction": return hasOnlyKeys(value, ["messageId", "emoji", "isReacted"])
+      && isNumericId(value.messageId)
+      && isReactionEmoji(value.emoji)
+      && typeof value.isReacted === "boolean";
     case "resolveDirectory": return hasOnlyKeys(value, ["identifiers"])
       && Array.isArray(value.identifiers) && value.identifiers.length >= 1 && value.identifiers.length <= 50
       && value.identifiers.every(isDirectoryIdentifier);
@@ -281,6 +287,14 @@ function isGrantId(value: unknown): value is string {
 
 function boundedString(value: unknown, min: number, max: number): value is string {
   return typeof value === "string" && value.length >= min && value.length <= max;
+}
+
+function isNumericId(value: unknown): value is string {
+  return typeof value === "string" && /^\d{1,32}$/.test(value);
+}
+
+function isReactionEmoji(value: unknown): value is string {
+  return boundedString(value, 1, 32) && !/[\x00-\x1f\x7f-\x9f]/.test(value);
 }
 
 function optionalBoundedString(value: unknown, max: number): boolean {

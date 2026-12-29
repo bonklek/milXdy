@@ -8,7 +8,7 @@ const remiliaCapabilityContracts = new Map([
   ["remilia.pokes.write", { operations: ["pokeUser"], scopes: ["remilia:pokes.write"], consent: "perInvocation" }],
   ["remilia.beetle.read", { operations: ["getMyBeetle", "getMyBeetleCards"], scopes: ["remilia:beetle.read"], consent: "enablement" }],
   ["remilia.chat.read", { operations: ["listGlobalChatMessages"], scopes: ["remilia:chat.read"], consent: "enablement" }],
-  ["remilia.chat.write", { operations: ["postGlobalChatMessage"], scopes: ["remilia:chat.write"], consent: "perInvocation" }],
+  ["remilia.chat.write", { operations: ["postGlobalChatMessage", "setGlobalChatReaction"], scopes: ["remilia:chat.write"], consent: "perInvocation" }],
 ]);
 
 export function verifyBackgroundCapabilities(label, manifest, fail) {

@@ -20,7 +20,7 @@
     "src/apps/music/content.ts": 3137,
     "src/apps/post-reading/content.ts": 2410,
     "src/apps/post-reading/player.ts": 777,
-    "src/apps/reminet-chat/content.ts": 2622,
+    "src/apps/reminet-chat/content.ts": 2620,
     "src/apps/remistats/content.js": 2359,
     "src/apps/root-visuals/content.ts": 791,
     "src/apps/wiki-links/content.ts": 1176,
@@ -198,7 +198,7 @@
       "tests": [
         "npm run verify:architecture"
       ],
-      "maximumLogicalLines": 2622
+      "maximumLogicalLines": 2620
     },
     {
       "id": "existing-emergency-src-apps-remistats-content-js",

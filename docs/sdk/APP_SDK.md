@@ -330,7 +330,8 @@ host client singleton internally; that implementation seam is not an App SDK
 capability or a runtime authorization boundary.
 
 Read capabilities use explicit enablement grants. `remilia.pokes.write` /
-`pokeUser` and `remilia.chat.write` / `postGlobalChatMessage` require consent
+`pokeUser` and `remilia.chat.write` / `postGlobalChatMessage` /
+`setGlobalChatReaction` require consent
 per invocation plus an active user gesture. Grants are opaque, bound to the
 sender document/tab, package, composition/declaration fingerprint, and expire
 within 12 hours; disable/dispose revokes them. Reviewed-local packages must

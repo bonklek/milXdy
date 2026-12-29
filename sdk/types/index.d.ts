@@ -119,6 +119,7 @@ export type RemiliaCapabilityOperation =
   | "pokeUser"
   | "listGlobalChatMessages"
   | "postGlobalChatMessage"
+  | "setGlobalChatReaction"
   | "resolveDirectory"
   | "listDirectoryUsers";
 
@@ -154,6 +155,7 @@ export interface RemiliaCapabilityParams {
   pokeUser: { handle: string };
   listGlobalChatMessages: { limit?: number; before?: string };
   postGlobalChatMessage: { text: string; replyToId?: string };
+  setGlobalChatReaction: { messageId: string; emoji: string; isReacted: boolean };
   resolveDirectory: { identifiers: RemiliaDirectoryIdentifier[] };
   listDirectoryUsers: { limit?: number; cursor?: string };
 }

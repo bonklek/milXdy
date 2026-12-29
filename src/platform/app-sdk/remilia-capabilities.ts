@@ -22,6 +22,7 @@ export const REMILIA_CAPABILITY_OPERATIONS = [
   "pokeUser",
   "listGlobalChatMessages",
   "postGlobalChatMessage",
+  "setGlobalChatReaction",
   "resolveDirectory",
   "listDirectoryUsers",
 ] as const;
@@ -65,6 +66,7 @@ export type RemiliaCapabilityParams = {
   pokeUser: { handle: string };
   listGlobalChatMessages: { limit?: number; before?: string };
   postGlobalChatMessage: { text: string; replyToId?: string };
+  setGlobalChatReaction: { messageId: string; emoji: string; isReacted: boolean };
   resolveDirectory: { identifiers: RemiliaDirectoryIdentifier[] };
   listDirectoryUsers: { limit?: number; cursor?: string };
 };
@@ -155,7 +157,7 @@ export const REMILIA_CAPABILITY_DEFINITIONS = {
   },
   "remilia.chat.write": {
     id: "remilia.chat.write",
-    operations: ["postGlobalChatMessage"],
+    operations: ["postGlobalChatMessage", "setGlobalChatReaction"],
     scopes: ["remilia:chat.write"],
     consent: "perInvocation",
   },

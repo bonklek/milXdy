@@ -221,8 +221,8 @@ describe("official Remilia Chat REST controller", () => {
         { kind: "video", url: "https://cdn.remilia.net/a.mp4", thumbnail_url: "https://cdn.remilia.net/a.jpg" },
       ],
       reactions: [
-        { emoji: "🔥", count: 2 },
-        { emoji: "🔥", count: 3 },
+        { emoji: "🔥", count: 2, is_reacted: false },
+        { emoji: "🔥", count: 3, is_reacted: true },
         { emoji: "", count: 50 },
       ],
     }));
@@ -235,7 +235,7 @@ describe("official Remilia Chat REST controller", () => {
         { kind: "image", width: 640, height: 480, is_animated: false },
         { kind: "video", thumbnail_url: "https://cdn.remilia.net/a.jpg" },
       ],
-      reactions: [{ emoji: "🔥", count: 5 }],
+      reactions: [{ emoji: "🔥", count: 5, is_reacted: true }],
     });
   });
 
@@ -288,5 +288,66 @@ describe("official Remilia Chat REST controller", () => {
       },
     });
     expect(JSON.stringify(recordDiagnostic.mock.calls)).not.toContain("raw broker detail");
+  });
+
+  it("sends reactions over official REST without blocking on the message-post cooldown", async () => {
+    const now = 10_000;
+    const invokeCapability = vi.fn().mockResolvedValue(pageResponse([]));
+    const onPage = vi.fn();
+    const recordDiagnostic = vi.fn();
+    const controller = new ChatRestController({ invokeCapability, scheduler, now: () => now, onPage, recordDiagnostic });
+    controller.setPollingActive(true);
+    await vi.advanceTimersByTimeAsync(0);
+    invokeCapability.mockReset();
+    onPage.mockClear();
+
+    invokeCapability
+      .mockResolvedValueOnce({ ok: true, status: 201, data: message("22") })
+      .mockResolvedValueOnce(pageResponse([message("22")]))
+      .mockResolvedValueOnce({ ok: true, status: 200, data: { message_id: "22", emoji: "🔥", is_reacted: true, count: 2 } })
+      .mockResolvedValueOnce(pageResponse([message("22", { reactions: [{ emoji: "🔥", count: 2, is_reacted: true }] })]));
+
+    expect((await controller.postMessage("hello")).ok).toBe(true);
+    const reacted = await controller.setReaction("22", "🔥", true);
+
+    expect(reacted).toEqual({
+      ok: true,
+      status: 200,
+      data: { message_id: "22", emoji: "🔥", is_reacted: true, count: 2 },
+    });
+    expect(invokeCapability).toHaveBeenCalledWith("setGlobalChatReaction", {
+      messageId: "22",
+      emoji: "🔥",
+      isReacted: true,
+    });
+    expect(JSON.stringify(recordDiagnostic.mock.calls)).not.toContain("22");
+    expect(JSON.stringify(recordDiagnostic.mock.calls)).not.toContain("🔥");
+
+    await expect(controller.setReaction("not-numeric", "🔥", true)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "invalid_request", status: 400 },
+    });
+    await expect(controller.setReaction("22", "", true)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "invalid_request", status: 400 },
+    });
+  });
+
+  it("classifies reaction failures and rejects malformed reaction responses", async () => {
+    const onFailure = vi.fn();
+    const invokeCapability = vi.fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, data: { count: -1 } })
+      .mockResolvedValueOnce({ ok: false, error: { category: "authorization", code: "insufficient_scope", message: "raw", status: 403 } });
+    const controller = new ChatRestController({ invokeCapability, scheduler, onPage: vi.fn(), onFailure });
+
+    await expect(controller.setReaction("22", "🔥", true)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "invalid_response" },
+    });
+    await expect(controller.setReaction("22", "🔥", true)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "insufficient_scope", status: 403 },
+    });
+    expect(onFailure).toHaveBeenCalledWith(expect.objectContaining({ code: "insufficient_scope" }), "missing-scope");
   });
 });

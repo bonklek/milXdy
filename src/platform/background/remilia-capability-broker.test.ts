@@ -98,6 +98,27 @@ describe("Remilia capability broker", () => {
     }
     expect(invokeHandler.matches(invokeMessage("getUserProfile", { username: "milady", url: "https://evil.example" }))).toBe(false);
   });
+
+  it("gates setGlobalChatReaction on remilia.chat.write, userGesture, and valid params", async () => {
+    const client = fakeClient();
+    const handlers = createRemiliaCapabilityBrokerHandlers(client, { extensionId });
+    const sender = trustedSender();
+    const invokeHandler = handlers.find((handler) => handler.type === REMILIA_CAPABILITY_INVOKE_MESSAGE_TYPE)!;
+
+    expect(invokeHandler.matches(invokeMessage("setGlobalChatReaction", { messageId: "abc", emoji: "\u{1f525}", isReacted: true }))).toBe(false);
+    expect(invokeHandler.matches(invokeMessage("setGlobalChatReaction", { messageId: "1042", emoji: "", isReacted: true }))).toBe(false);
+    expect(invokeHandler.matches(invokeMessage("setGlobalChatReaction", { messageId: "1042", emoji: "\u{1f525}", isReacted: "yes" }))).toBe(false);
+
+    await handle(handlers, REMILIA_CAPABILITY_GRANT_MESSAGE_TYPE, grantMessage([
+      declaration("remilia.chat.write", ["postGlobalChatMessage", "setGlobalChatReaction"]),
+    ]), sender);
+
+    expect(await handle(handlers, REMILIA_CAPABILITY_INVOKE_MESSAGE_TYPE, invokeMessage("setGlobalChatReaction", { messageId: "1042", emoji: "\u{1f525}", isReacted: true }), sender))
+      .toMatchObject({ ok: false, error: { code: "consent_required" } });
+    expect(await handle(handlers, REMILIA_CAPABILITY_INVOKE_MESSAGE_TYPE, { ...invokeMessage("setGlobalChatReaction", { messageId: "1042", emoji: "\u{1f525}", isReacted: true }), userGesture: true }, sender))
+      .toMatchObject({ ok: true });
+    expect(client.setGlobalChatReaction).toHaveBeenCalledWith("1042", "\u{1f525}", true);
+  });
 });
 
 function declaration(id: AppRemiliaCapabilityDeclaration["id"], operations: AppRemiliaCapabilityDeclaration["operations"]): AppRemiliaCapabilityDeclaration {
@@ -137,6 +158,7 @@ function fakeClient(profileResult: unknown = { ok: true, data: { username: "mila
     pokeUser: vi.fn(async () => ({ ok: true, data: {}, status: 200 })),
     listGlobalChatMessages: vi.fn(async () => ({ ok: true, data: {}, status: 200 })),
     postGlobalChatMessage: vi.fn(async () => ({ ok: true, data: {}, status: 200 })),
+    setGlobalChatReaction: vi.fn(async () => ({ ok: true, data: { count: 1 }, status: 200 })),
     resolveDirectory: vi.fn(async () => ({ ok: true, data: {}, status: 200 })),
     listDirectoryUsers: vi.fn(async () => ({ ok: true, data: {}, status: 200 })),
   };

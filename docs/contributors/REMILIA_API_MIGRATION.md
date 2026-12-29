@@ -191,7 +191,7 @@ Every broker call validates its cooperative trusted-extension boundary:
 | `remilia.pokes.write` | `pokeUser` | `remilia:pokes.write` | Per invocation with active user gesture |
 | `remilia.beetle.read` | `getMyBeetle`, `getMyBeetleCards` | `remilia:beetle.read` | Enablement |
 | `remilia.chat.read` | `listGlobalChatMessages` | `remilia:chat.read` | Enablement |
-| `remilia.chat.write` | `postGlobalChatMessage` | `remilia:chat.write` | Per invocation with active user gesture |
+| `remilia.chat.write` | `postGlobalChatMessage`, `setGlobalChatReaction` | `remilia:chat.write` | Per invocation with active user gesture |
 
 Declarations contain an exact capability ID, operation subset, official scope
 set, fixed consent mode, and bounded reason. Reviewed-local composition also

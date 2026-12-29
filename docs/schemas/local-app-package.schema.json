@@ -275,6 +275,7 @@
                 "pokeUser",
                 "listGlobalChatMessages",
                 "postGlobalChatMessage",
+                "setGlobalChatReaction",
                 "resolveDirectory",
                 "listDirectoryUsers"
               ]
