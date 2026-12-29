@@ -66,6 +66,9 @@ export const REMILIA_API_V1_SUCCESS_FIXTURES: Record<RemiliaApiOperation, unknow
   postGlobalChatMessage: {
     data: { id: "1043", author: identity, text: "gm", reply_to_id: "1042", created_at: 1_754_870_401 },
   },
+  setGlobalChatReaction: {
+    data: { message_id: "1042", emoji: "\u{1f525}", is_reacted: true, count: 2 },
+  },
   resolveDirectory: {
     data: {
       results: [{ query: { type: "handle", value: "remilia" }, identity }],

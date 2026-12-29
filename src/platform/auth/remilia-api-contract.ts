@@ -149,7 +149,15 @@ export type RemiliaApiChatMedia = {
   is_animated?: boolean;
 };
 
-export type RemiliaApiChatReaction = { emoji: string; count: number };
+export type RemiliaApiChatReaction = { emoji: string; count: number; is_reacted?: boolean };
+
+export type RemiliaApiChatReactionResult = {
+  message_id?: string;
+  emoji?: string;
+  is_reacted?: boolean;
+  count?: number;
+  [key: string]: unknown;
+};
 
 export type RemiliaApiChatMessage = {
   id: string;
@@ -245,6 +253,7 @@ export type RemiliaApiOperation =
   | "pokeUser"
   | "listGlobalChatMessages"
   | "postGlobalChatMessage"
+  | "setGlobalChatReaction"
   | "resolveDirectory"
   | "listDirectoryUsers";
 
@@ -283,6 +292,7 @@ const REMILIA_API_V1_REQUEST_RULES: readonly EndpointRule[] = [
   { method: "POST", origin: REMILIA_API_V1_ORIGIN, pathPattern: /^\/api\/v1\/users\/[^/]+\/poke$/, allowedSearchParams: [], allowHash: false },
   { method: "GET", origin: REMILIA_API_V1_ORIGIN, pathPattern: /^\/api\/v1\/global-chat\/messages$/, allowedSearchParams: ["limit", "before"], allowHash: false },
   { method: "POST", origin: REMILIA_API_V1_ORIGIN, pathPattern: /^\/api\/v1\/global-chat\/messages$/, allowedSearchParams: [], allowHash: false },
+  { method: "POST", origin: REMILIA_API_V1_ORIGIN, pathPattern: /^\/api\/v1\/global-chat\/messages\/\d{1,32}\/reactions$/, allowedSearchParams: [], allowHash: false },
   { method: "POST", origin: REMILIA_API_V1_ORIGIN, pathPattern: /^\/api\/v1\/directory\/resolve$/, allowedSearchParams: [], allowHash: false },
   { method: "GET", origin: REMILIA_API_V1_ORIGIN, pathPattern: /^\/api\/v1\/users$/, allowedSearchParams: ["limit", "cursor"], allowHash: false },
 ];

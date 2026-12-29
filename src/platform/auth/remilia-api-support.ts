@@ -3,7 +3,7 @@ import type {
   RemiliaApiDirectoryResolution, RemiliaApiDirectoryResult, RemiliaApiDocumentedErrorCode, RemiliaApiErrorCategory,
   RemiliaApiErrorCode, RemiliaApiFailure, RemiliaApiProfile, RemiliaApiPublicIdentity, RemiliaApiRateLimit,
   RemiliaApiStats, RemiliaApiNotificationsPage, RemiliaApiNotification, RemiliaApiBeetleCards, RemiliaApiPoke,
-  RemiliaApiChatMessage, RemiliaApiChatPage, RemiliaApiSuccess, RemiliaApiScope,
+  RemiliaApiChatMessage, RemiliaApiChatPage, RemiliaApiChatReactionResult, RemiliaApiSuccess, RemiliaApiScope,
 } from "./remilia-api-contract";
 import { REMILIA_API_V1_BASE_URL } from "./remilia-api-contract";
 
@@ -245,6 +245,15 @@ function isPoke(value: unknown): value is RemiliaApiPoke {
   return isObject(value) && typeof value.target_handle === "string" && typeof value.poked_at === "number";
 }
 
+function isChatReactionResult(value: unknown): value is RemiliaApiChatReactionResult {
+  if (!isObject(value)) return false;
+  if (value.count !== undefined && !(typeof value.count === "number" && Number.isSafeInteger(value.count) && value.count >= 0)) return false;
+  if (value.is_reacted !== undefined && typeof value.is_reacted !== "boolean") return false;
+  if (value.emoji !== undefined && (typeof value.emoji !== "string" || value.emoji.length === 0)) return false;
+  if (value.message_id !== undefined && (typeof value.message_id !== "string" || !isNumericId(value.message_id))) return false;
+  return true;
+}
+
 function isChatMessage(value: unknown): value is RemiliaApiChatMessage {
   return isObject(value) && typeof value.id === "string" && isPublicIdentity(value.author)
     && typeof value.text === "string" && typeof value.created_at === "number";
@@ -287,7 +296,7 @@ function isDirectoryPage(value: unknown): value is RemiliaApiDirectoryPage {
 
 export {
   apiUrl, authGrantFailure, createDeadline, envelopeData, failure, inputFailure, invalidResponseFailure,
-  isBeetleCards, isChatMessage, isChatPage, isDirectoryIdentifier, isDirectoryPage, isDirectoryResultsEnvelopeData,
+  isBeetleCards, isChatMessage, isChatPage, isChatReactionResult, isDirectoryIdentifier, isDirectoryPage, isDirectoryResultsEnvelopeData,
   isNotificationsPage,
   isNumericId, isObject, isOpaqueCursor, isPoke, isProfile, isStats, normalizeHttpFailure, normalizeMaxPages,
   parseResponse, readRateLimit, requestFailure, validateGrant, validateHandle, integerInRange,

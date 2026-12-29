@@ -56,6 +56,7 @@ describe("Remilia API v1 endpoint fixtures", () => {
     expect(Object.keys(fixtures).sort()).toEqual([
       "getMe", "getMyBeetle", "getMyBeetleCards", "getMyStats", "getUserProfile", "listDirectoryUsers",
       "listGlobalChatMessages", "listMyNotifications", "pokeUser", "postGlobalChatMessage", "resolveDirectory",
+      "setGlobalChatReaction",
     ].sort());
 
     const fetchMock = vi.fn<typeof fetch>();
@@ -71,12 +72,13 @@ describe("Remilia API v1 endpoint fixtures", () => {
       await client.pokeUser("remilia"),
       await client.listGlobalChatMessages({ limit: 50 }),
       await client.postGlobalChatMessage("gm", "1042"),
+      await client.setGlobalChatReaction("1042", "\u{1f525}", true),
       await client.resolveDirectory([{ type: "handle", value: "remilia" }]),
       await client.listDirectoryUsers({ limit: 100 }),
     ];
 
     expect(results.every((result) => result.ok)).toBe(true);
-    expect(fetchMock).toHaveBeenCalledTimes(11);
+    expect(fetchMock).toHaveBeenCalledTimes(12);
   });
 
   it("accepts exact directory identities without optional presentation fields", async () => {
@@ -169,6 +171,9 @@ describe("Remilia API v1 security boundary", () => {
     expect(isAllowedRemiliaApiV1Request("GET", "https://www.remilia.net/api/v1/me/stats")).toBe(true);
     expect(isAllowedRemiliaApiV1Request("GET", "https://www.remilia.net/api/v1/users?limit=25&cursor=abc")).toBe(true);
     expect(isAllowedRemiliaApiV1Request("POST", "https://www.remilia.net/api/v1/users/remilia/poke")).toBe(true);
+    expect(isAllowedRemiliaApiV1Request("POST", "https://www.remilia.net/api/v1/global-chat/messages/1042/reactions")).toBe(true);
+    expect(isAllowedRemiliaApiV1Request("POST", "https://www.remilia.net/api/v1/global-chat/messages/abc/reactions")).toBe(false);
+    expect(isAllowedRemiliaApiV1Request("GET", "https://www.remilia.net/api/v1/global-chat/messages/1042/reactions")).toBe(false);
     expect(isAllowedRemiliaApiV1Request("GET", "https://evil.example/api/v1/me/stats")).toBe(false);
     expect(isAllowedRemiliaApiV1Request("GET", "https://www.remilia.net/api/v1/me/stats?url=https://evil.example")).toBe(false);
     expect(isAllowedRemiliaApiV1Request("POST", "https://www.remilia.net/api/v1/me/stats")).toBe(false);
@@ -410,5 +415,45 @@ describe("Remilia API v1 pagination", () => {
     expect((await client.collectDirectoryUsers()).ok).toBe(true);
     expect(String(fetchMock.mock.calls[1][0])).toContain("before=998");
     expect(String(fetchMock.mock.calls[3][0])).toContain("cursor=MTA0Mg");
+  });
+
+  it("sends official chat reactions with remilia:chat.write and accepts minimal or counted responses", async () => {
+    const auth = authProvider(grant("first-token", [REMILIA_SCOPE_CHAT_WRITE]), grant("second-token", [REMILIA_SCOPE_CHAT_WRITE]));
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ error: { code: "invalid_token", message: "expired" } }, 401))
+      .mockResolvedValueOnce(jsonResponse({ data: { count: 2 } }, 200))
+      .mockResolvedValueOnce(jsonResponse({ data: {} }, 200));
+    const client = new RemiliaApiClient({ auth, fetch: fetchMock });
+
+    const added = await client.setGlobalChatReaction("1042", "\u{1f525}", true);
+    expect(added).toMatchObject({ ok: true, data: { count: 2 } });
+    expect(auth.refresh).toHaveBeenCalledOnce();
+    expect(String(fetchMock.mock.calls[1][0])).toBe("https://www.remilia.net/api/v1/global-chat/messages/1042/reactions");
+    expect(fetchMock.mock.calls[1][1]?.method).toBe("POST");
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ emoji: "\u{1f525}", is_reacted: true });
+
+    const removed = await client.setGlobalChatReaction("1042", "\u{1f525}", false);
+    expect(removed).toMatchObject({ ok: true, data: {} });
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body))).toEqual({ emoji: "\u{1f525}", is_reacted: false });
+
+    const missingScope = new RemiliaApiClient({ auth: authProvider(grant("token", [REMILIA_SCOPE_CHAT_READ])), fetch: fetchMock });
+    await expect(missingScope.setGlobalChatReaction("1042", "\u{1f525}", true)).resolves.toMatchObject({
+      ok: false,
+      error: { status: 403, code: "insufficient_scope" },
+    });
+
+    await expect(client.setGlobalChatReaction("not-numeric", "\u{1f525}", true)).resolves.toMatchObject({
+      ok: false,
+      error: { status: 400, code: "invalid_request" },
+    });
+    await expect(client.setGlobalChatReaction("1042", "", true)).resolves.toMatchObject({
+      ok: false,
+      error: { status: 400, code: "invalid_request" },
+    });
+    await expect(client.setGlobalChatReaction("1042", "bad\nemoji", true)).resolves.toMatchObject({
+      ok: false,
+      error: { status: 400, code: "invalid_request" },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

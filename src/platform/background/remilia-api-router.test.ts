@@ -31,6 +31,21 @@ describe("Remilia API router message allowlist", () => {
       operation: "postGlobalChatMessage",
       params: { text: "gm", replyToId: "not-numeric" },
     })).toBe(true);
+    expect(isRemiliaApiRouterMessage({
+      type: "remiliaApi:request",
+      operation: "setGlobalChatReaction",
+      params: { messageId: "1042", emoji: "\u{1f525}", isReacted: true },
+    })).toBe(true);
+    expect(isRemiliaApiRouterMessage({
+      type: "remiliaApi:request",
+      operation: "setGlobalChatReaction",
+      params: { messageId: "1042", emoji: "\u{1f525}", isReacted: "yes" },
+    })).toBe(false);
+    expect(isRemiliaApiRouterMessage({
+      type: "remiliaApi:request",
+      operation: "setGlobalChatReaction",
+      params: { messageId: "1042", emoji: "\u{1f525}", isReacted: true, accessToken: "caller-token" },
+    })).toBe(false);
   });
 
   it("rejects messages from outside this extension before client dispatch", async () => {

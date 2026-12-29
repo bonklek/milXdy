@@ -61,6 +61,8 @@ export type Reaction = {
   name?: string;
   emoji?: string;
   count?: number;
+  isReacted?: boolean;
+  is_reacted?: boolean;
 };
 
 export type MessageId = string;
@@ -180,6 +182,60 @@ export function normalizeReactionEmoji(value: unknown): string {
   return REACTION_ALIASES.get(normalized) || normalized;
 }
 
+export function applyOfficialReaction(
+  reactions: readonly Reaction[] | null | undefined,
+  emoji: string,
+  isReacted: boolean,
+  serverCount?: number,
+): Reaction[] {
+  const normalized = normalizeReactionEmoji(emoji);
+  const existing = reactions || [];
+  const prevCount = existing
+    .filter((reaction) => normalizeReactionEmoji(reaction.emoji) === normalized)
+    .reduce((sum, reaction) => sum + Math.max(1, Math.floor(reaction.count ?? 1)), 0);
+  const nextCount = typeof serverCount === "number" && Number.isSafeInteger(serverCount) && serverCount >= 0
+    ? serverCount
+    : Math.max(0, prevCount + (isReacted ? 1 : -1));
+  const others = existing.filter((reaction) => normalizeReactionEmoji(reaction.emoji) !== normalized);
+  return nextCount > 0 ? [...others, { emoji: normalized, count: nextCount, isReacted, is_reacted: isReacted }] : others;
+}
+
+export function isOfficialMessageIdString(value: string): boolean {
+  return /^\d{1,32}$/.test(value);
+}
+
+export function clearSyncedReactionStates(
+  message: ApiMessage,
+  states: Map<string, boolean>,
+  feedback: Map<string, "pending" | "error">,
+  stateKey: (messageId: MessageId, emoji: string) => string,
+): void {
+  for (const reaction of message.reactions || []) {
+    const emoji = normalizeReactionEmoji(reaction.emoji);
+    if (emoji && typeof reaction.is_reacted === "boolean" && feedback.get(`${message.id}:${emoji}`) !== "pending") {
+      states.delete(stateKey(message.id, emoji));
+    }
+  }
+}
+
+export function reactionButtonStatus(
+  hasOfficialRest: boolean,
+  messageId: MessageId,
+  feedback: "pending" | "error" | undefined,
+  defaultLabel: string,
+): { unavailable: boolean; status: "unavailable" | "ready" | "pending" | "error"; label: string } {
+  const unavailable = !hasOfficialRest || !isOfficialMessageIdString(messageId);
+  const status = unavailable ? "unavailable" : feedback || "ready";
+  const label = unavailable
+    ? (!hasOfficialRest ? "Reactions unavailable: official Remilia Chat is not ready." : "Reactions unavailable for this message.")
+    : status === "error"
+      ? "Reaction failed. Click to try again."
+      : status === "pending"
+        ? "Sending reaction…"
+        : defaultLabel;
+  return { unavailable, status, label };
+}
+
 export function messageIdOrNull(value: unknown): MessageId | null {
   if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return String(value);
   if (typeof value !== "string") return null;
@@ -226,6 +282,11 @@ function normalizeReactions(value: unknown): Reaction[] | null {
     const record = objectValue(item);
     const userValue = record.user ?? record.author ?? record.profile;
     const user = userValue && typeof userValue === "object" ? userValue as ApiUser : null;
+    const isReacted = typeof record.is_reacted === "boolean"
+      ? record.is_reacted
+      : typeof record.isReacted === "boolean"
+        ? record.isReacted
+        : undefined;
     return {
       userId: numberOrUndefined(record.userId ?? record.user_id),
       user_id: numberOrUndefined(record.user_id ?? record.userId),
@@ -235,6 +296,7 @@ function normalizeReactions(value: unknown): Reaction[] | null {
       name: stringOrUndefined(record.name ?? record.displayName ?? record.display_name),
       emoji: normalizeReactionEmoji(stringOrUndefined(record.emoji ?? record.reaction)),
       count: Math.max(1, Math.floor(numberOrUndefined(record.count) ?? 1)),
+      ...(isReacted === undefined ? {} : { isReacted, is_reacted: isReacted }),
     };
   }).filter((item) => item.emoji);
 }

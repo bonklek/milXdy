@@ -17,7 +17,7 @@ describe("RemiNet Chat normalized message model", () => {
       edited_at: 120,
       reply_to_id: "90071992547409931234567890123455",
       media: [{ kind: "image", url: "https://cdn.remilia.net/a.png", width: 640, height: 480 }],
-      reactions: [{ emoji: "🔥", count: 4 }],
+      reactions: [{ emoji: "🔥", count: 4, is_reacted: true }],
     };
 
     expect(normalizeChatMessage(message.id, officialChatMessageRecord(message))).toMatchObject({
@@ -27,7 +27,7 @@ describe("RemiNet Chat normalized message model", () => {
       edited_at: 120,
       reply_to_message_id: message.reply_to_id,
       media: [{ kind: "image", width: 640, height: 480 }],
-      reactions: [{ emoji: "🔥", count: 4 }],
+      reactions: [{ emoji: "🔥", count: 4, isReacted: true, is_reacted: true }],
     });
   });
 

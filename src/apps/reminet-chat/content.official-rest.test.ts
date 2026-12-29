@@ -8,6 +8,7 @@ describe("RemiNet Chat official REST wiring", () => {
 
     expect(rest).toContain('this.invokeCapability("listGlobalChatMessages"');
     expect(rest).toContain('this.invokeCapability("postGlobalChatMessage"');
+    expect(rest).toContain('this.invokeCapability("setGlobalChatReaction"');
     expect(rest).not.toContain('type: "remiliaApi:request"');
     expect(source).toContain("context?.invokeRemiliaCapability");
     expect(source).toContain('if (state.pendingAttachments.length === 0)');
@@ -30,7 +31,7 @@ describe("RemiNet Chat official REST wiring", () => {
       },
       {
         id: "remilia.chat.write",
-        operations: ["postGlobalChatMessage"],
+        operations: ["postGlobalChatMessage", "setGlobalChatReaction"],
         scopes: ["remilia:chat.write"],
         consent: "perInvocation",
         reason: expect.any(String),
@@ -132,10 +133,25 @@ describe("RemiNet Chat official REST wiring", () => {
     const reaction = source.slice(source.indexOf("function currentUserReacted"), source.indexOf("function renderPokeButton"));
 
     expect(reaction).toContain("currentUserReactionStates.get(reactionStateKey(message.id, normalized))");
+    expect(reaction).toContain("reaction.isReacted === true || reaction.is_reacted === true");
     expect(reaction).toContain("const nextReacted = !previouslyReacted");
-    expect(reaction).toContain('const type = nextReacted ? "react" : "unreact"');
+    expect(reaction).toContain("controller.setReaction(messageId, normalizedEmoji, nextReacted)");
     expect(reaction).toContain("currentUserReactionStates.set(stateKey, nextReacted)");
     expect(reaction).toContain("syncReactionControls(messageId, normalizedEmoji, nextReacted)");
+  });
+
+  it("uses official REST for reactions even when the legacy socket is closed", async () => {
+    const source = await readFile(new URL("./content.ts", import.meta.url), "utf8");
+    const model = await readFile(new URL("./chat-model.ts", import.meta.url), "utf8");
+    const button = source.slice(source.indexOf("function renderReactionButton"), source.indexOf("function reactionCounts"));
+    const helper = model.slice(model.indexOf("export function reactionButtonStatus"), model.length);
+    const reaction = source.slice(source.indexOf("function reactToMessage"), source.indexOf("function syncReactionControls"));
+
+    expect(button).toContain("reactionButtonStatus(");
+    expect(helper).toContain("!hasOfficialRest || !isOfficialMessageIdString(messageId)");
+    expect(button).not.toContain('state.socketState !== "open"');
+    expect(reaction).toContain("controller.setReaction(messageId, normalizedEmoji, nextReacted)");
+    expect(reaction).not.toContain("dispatchLegacyMutation");
   });
 
   it("redacts route, handle, warnings, and raw profile errors before diagnostic persistence", async () => {

@@ -48,6 +48,11 @@ export function isRemiliaApiRouterMessage(value: unknown): value is RemiliaApiRo
     case "postGlobalChatMessage":
       return hasOnlyKeys(params, ["text", "replyToId"])
         && typeof params.text === "string" && optionalString(params.replyToId);
+    case "setGlobalChatReaction":
+      return hasOnlyKeys(params, ["messageId", "emoji", "isReacted"])
+        && typeof params.messageId === "string"
+        && typeof params.emoji === "string"
+        && typeof params.isReacted === "boolean";
     case "resolveDirectory":
       return hasOnlyKeys(params, ["identifiers"])
         && Array.isArray(params.identifiers) && params.identifiers.every(isDirectoryIdentifierShape);
@@ -85,6 +90,8 @@ async function routeRemiliaApiMessage(
       return client.listGlobalChatMessages({ limit: params.limit as number | undefined, before: params.before as string | undefined });
     case "postGlobalChatMessage":
       return client.postGlobalChatMessage(params.text as string, params.replyToId as string | undefined);
+    case "setGlobalChatReaction":
+      return client.setGlobalChatReaction(params.messageId as string, params.emoji as string, params.isReacted as boolean);
     case "resolveDirectory":
       return client.resolveDirectory(params.identifiers as RemiliaApiDirectoryIdentifier[]);
     case "listDirectoryUsers":

@@ -1,6 +1,6 @@
 import type {
   RemiliaApiAuthGrant, RemiliaApiAuthProvider, RemiliaApiBeetleCards, RemiliaApiBeetleState,
-  RemiliaApiChatMessage, RemiliaApiChatPage, RemiliaApiDiagnostic, RemiliaApiDirectoryIdentifier,
+  RemiliaApiChatMessage, RemiliaApiChatPage, RemiliaApiChatReactionResult, RemiliaApiDiagnostic, RemiliaApiDirectoryIdentifier,
   RemiliaApiClientOptions, RemiliaApiDirectoryPage, RemiliaApiDirectoryResolution, RemiliaApiFailure, RemiliaApiNotification,
   RemiliaApiNotificationsPage, RemiliaApiOperation, RemiliaApiProfile, RemiliaApiPublicIdentity,
   RemiliaApiPoke, RemiliaApiRateLimit, RemiliaApiResult, RemiliaApiScope, RemiliaApiStats, RemiliaApiSuccess,
@@ -20,7 +20,7 @@ export {
 export type {
   RemiliaApiAuthGrant, RemiliaApiAuthProvider, RemiliaApiBeetleCard, RemiliaApiBeetleCards,
   RemiliaApiBeetleState, RemiliaApiChatMedia, RemiliaApiChatMessage, RemiliaApiChatPage,
-  RemiliaApiChatReaction, RemiliaApiClientOptions, RemiliaApiDiagnostic, RemiliaApiDirectoryIdentifier,
+  RemiliaApiChatReaction, RemiliaApiChatReactionResult, RemiliaApiClientOptions, RemiliaApiDiagnostic, RemiliaApiDirectoryIdentifier,
   RemiliaApiDirectoryIdentifierType, RemiliaApiDirectoryIdentity, RemiliaApiDirectoryPage,
   RemiliaApiDirectoryResolution, RemiliaApiDirectoryResult, RemiliaApiDocumentedErrorCode,
   RemiliaApiError, RemiliaApiErrorCategory, RemiliaApiErrorCode, RemiliaApiFailure,
@@ -49,7 +49,7 @@ type Endpoint<T> = {
 
 import {
   apiUrl, authGrantFailure, createDeadline, envelopeData, failure, inputFailure, invalidResponseFailure,
-  isBeetleCards, isChatMessage, isChatPage, isDirectoryIdentifier, isDirectoryPage, isDirectoryResultsEnvelopeData,
+  isBeetleCards, isChatMessage, isChatPage, isChatReactionResult, isDirectoryIdentifier, isDirectoryPage, isDirectoryResultsEnvelopeData,
   isNotificationsPage, isNumericId, isObject, isOpaqueCursor, isPoke, isProfile, isStats, normalizeHttpFailure, normalizeMaxPages,
   parseResponse, readRateLimit, requestFailure, validateGrant, validateHandle, integerInRange,
 } from "./remilia-api-support";
@@ -149,6 +149,30 @@ export class RemiliaApiClient {
       operation: "postGlobalChatMessage", method: "POST", url: apiUrl("/global-chat/messages"), requiredScopes: [REMILIA_SCOPE_CHAT_WRITE],
       requireUser: true, authenticate: true, body: { text, ...(replyToId === undefined ? {} : { reply_to_id: replyToId }) },
       validate: isChatMessage, rateLimitKey: "postGlobalChatMessage",
+    }, options.signal);
+  }
+
+  setGlobalChatReaction(
+    messageId: string,
+    emoji: string,
+    isReacted: boolean,
+    options: RequestOptions = {},
+  ): Promise<RemiliaApiResult<RemiliaApiChatReactionResult>> {
+    if (!isNumericId(messageId)) return Promise.resolve(inputFailure("messageId must be numeric"));
+    if (typeof emoji !== "string" || emoji.length < 1 || emoji.length > 32 || /[\x00-\x1f\x7f-\x9f]/.test(emoji)) {
+      return Promise.resolve(inputFailure("emoji must be a non-empty reaction string"));
+    }
+    if (typeof isReacted !== "boolean") return Promise.resolve(inputFailure("isReacted must be a boolean"));
+    return this.execute({
+      operation: "setGlobalChatReaction",
+      method: "POST",
+      url: apiUrl(`/global-chat/messages/${encodeURIComponent(messageId)}/reactions`),
+      requiredScopes: [REMILIA_SCOPE_CHAT_WRITE],
+      requireUser: true,
+      authenticate: true,
+      body: { emoji, is_reacted: isReacted },
+      validate: isChatReactionResult,
+      rateLimitKey: "setGlobalChatReaction",
     }, options.signal);
   }
 
